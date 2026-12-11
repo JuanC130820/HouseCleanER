@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>HouseClean ERP — Google Sheets</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">HC</div>
+        <div>
+          <h1>HouseClean ERP</h1>
+          <span>Google Sheets · Sin SQL</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard">📊 Resumen</button>
+        <button class="nav-btn" data-view="pos">🧾 Punto de Venta</button>
+        <button class="nav-btn" data-view="inventory">📦 Inventario y Kardex</button>
+        <button class="nav-btn" data-view="cash">💰 Caja y Gastos</button>
+        <button class="nav-btn" data-view="contacts">👥 Clientes y Proveedores</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="conn-badge" class="conn-badge demo">🟡 Modo Demo Local</div>
+        <button id="btn-open-config" class="btn btn-outline btn-full">⚙️ Conectar Google Sheets</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="view-title">Resumen General</h2>
+          <p id="view-subtitle" class="muted">Estado actual de inventario, ventas y caja</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline btn-sm" id="btn-refresh">↻ Actualizar</button>
+          <button class="btn btn-primary" onclick="switchView('pos')">+ Nueva Venta</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Ventas de Hoy</span>
+            <strong class="kpi-value" id="kpi-sales-today">$0</strong>
+            <span class="kpi-sub" id="kpi-sales-today-count">0 ventas</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ventas del Mes</span>
+            <strong class="kpi-value" id="kpi-sales-month">$0</strong>
+            <span class="kpi-sub" id="kpi-sales-month-count">0 ventas</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Saldo en Caja</span>
+            <strong class="kpi-value accent" id="kpi-cash-balance">$0</strong>
+            <span class="kpi-sub" id="kpi-cash-detail">Ingresos vs Egresos</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Valor Inventario (Costo)</span>
+            <strong class="kpi-value" id="kpi-inv-cost">$0</strong>
+            <span class="kpi-sub" id="kpi-inv-low">0 con stock bajo</span>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>⚠️ Alertas de Stock Bajo</h3>
+              <button class="btn btn-sm btn-outline" onclick="switchView('inventory')">Gestionar</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>SKU</th><th>Producto</th><th>Stock</th><th>Mínimo</th></tr></thead>
+                <tbody id="dash-low-stock"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>🧾 Últimas Ventas</h3>
+              <button class="btn btn-sm btn-outline" onclick="switchView('pos')">Ir a POS</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Recibo</th><th>Cliente</th><th>Pago</th><th>Total</th></tr></thead>
+                <tbody id="dash-recent-sales"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: POS -->
+      <section id="view-pos" class="view">
+        <div class="pos-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Catálogo Rápido</h3>
+              <input type="text" id="pos-search" class="input" placeholder="Buscar producto o SKU..." />
+            </div>
+            <div id="pos-products" class="pos-products-grid"></div>
+          </div>
+
+          <div class="card pos-cart">
+            <div class="card-header">
+              <h3>Carrito de Venta</h3>
+              <button class="btn btn-sm btn-outline" id="btn-clear-cart">Limpiar</button>
+            </div>
+
+            <div class="form-group">
+              <label>Cliente</label>
+              <select id="pos-customer" class="input"></select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Método de pago</label>
+                <select id="pos-payment" class="input">
+                  <option value="EFECTIVO">Efectivo</option>
+                  <option value="NEQUI">Nequi</option>
+                  <option value="DAVIPLATA">Daviplata</option>
+                  <option value="TRANSFERENCIA">Transferencia</option>
+                  <option value="TARJETA">Tarjeta</option>
+                  <option value="CREDITO">Crédito / Fiado</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Descuento ($)</label>
+                <input type="number" id="pos-discount" class="input" value="0" min="0" step="500" />
+              </div>
+            </div>
+
+            <div id="pos-cart-items" class="cart-list"></div>
+
+            <div class="cart-summary">
+              <div class="summary-row"><span>Subtotal</span><strong id="pos-subtotal">$0</strong></div>
+              <div class="summary-row total"><span>Total a Cobrar</span><strong id="pos-total">$0</strong></div>
+              <button id="btn-complete-sale" class="btn btn-primary btn-full">Confirmar Venta</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-header"><h3>Historial de Ventas</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Pago</th><th>Estado</th><th>Total</th></tr>
+              </thead>
+              <tbody id="sales-history-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: INVENTORY -->
+      <section id="view-inventory" class="view">
+        <div class="two-col-wide">
+          <div class="card">
+            <div class="card-header">
+              <h3>Productos en Inventario</h3>
+              <div class="inline-actions">
+                <input type="text" id="inv-search" class="input" placeholder="Buscar SKU o nombre..." />
+                <button class="btn btn-primary btn-sm" id="btn-toggle-new-product">+ Producto</button>
+              </div>
+            </div>
+
+            <form id="form-new-product" class="inline-form hidden">
+              <h4>Nuevo Producto</h4>
+              <div class="form-grid-3">
+                <input class="input" name="sku" placeholder="SKU (ej. DET-005)" required />
+                <input class="input" name="name" placeholder="Nombre del producto" required />
+                <select class="input" name="category">
+                  <option value="Detergentes y Jabones">Detergentes y Jabones</option>
+                  <option value="Desinfectantes y Cloro">Desinfectantes y Cloro</option>
+                  <option value="Aromatizantes">Aromatizantes</option>
+                  <option value="Implementos de Aseo">Implementos de Aseo</option>
+                  <option value="Kits de Aseo">Kits de Aseo</option>
+                </select>
+                <input class="input" name="unit" placeholder="Unidad (Litro, Galón...)" value="Unidad" required />
+                <input class="input" name="cost_price" type="number" min="0" step="100" placeholder="Costo ($)" required />
+                <input class="input" name="sale_price" type="number" min="0" step="100" placeholder="Precio Venta ($)" required />
+                <input class="input" name="stock" type="number" min="0" step="1" placeholder="Stock inicial" value="0" />
+                <input class="input" name="min_stock" type="number" min="0" step="1" placeholder="Stock mínimo" value="5" />
+                <button type="submit" class="btn btn-primary">Guardar Producto</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>SKU</th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Venta</th><th>Margen</th><th>Stock</th></tr>
+                </thead>
+                <tbody id="inventory-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Registrar Movimiento (Kardex)</h3></div>
+            <form id="form-movement" class="stack-form">
+              <div class="form-group">
+                <label>Producto</label>
+                <select class="input" name="product_id" id="mov-product" required></select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Tipo</label>
+                  <select class="input" name="movement_type">
+                    <option value="ENTRADA">ENTRADA (Compra / Reabastecimiento)</option>
+                    <option value="SALIDA">SALIDA (Consumo interno / Merma)</option>
+                    <option value="AJUSTE">AJUSTE (Conteo físico exacto)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Cantidad</label>
+                  <input class="input" name="quantity" type="number" min="0.1" step="any" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Costo unitario (opcional)</label>
+                  <input class="input" name="unit_cost" type="number" min="0" step="100" placeholder="Usa costo actual" />
+                </div>
+                <div class="form-group">
+                  <label>Referencia / Factura</label>
+                  <input class="input" name="reference" placeholder="Ej. FAC-045" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Nota</label>
+                <input class="input" name="note" placeholder="Detalle del movimiento" />
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" name="register_cash_expense" />
+                <span>Descontar el costo de la compra automáticamente de Caja (solo Entradas)</span>
+              </label>
+              <button type="submit" class="btn btn-primary btn-full">Registrar Movimiento</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-header"><h3>Últimos Movimientos de Inventario (Kardex)</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Anterior → Nuevo</th><th>Referencia</th><th>Nota</th></tr>
+              </thead>
+              <tbody id="kardex-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CASH -->
+      <section id="view-cash" class="view">
+        <div class="kpi-grid kpi-3">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Ingresos</span>
+            <strong class="kpi-value positive" id="cash-in">$0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Egresos</span>
+            <strong class="kpi-value negative" id="cash-out">$0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Saldo Disponible</span>
+            <strong class="kpi-value accent" id="cash-balance">$0</strong>
+          </div>
+        </div>
+
+        <div class="two-col-wide">
+          <div class="card">
+            <div class="card-header"><h3>Movimientos de Caja</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Método</th><th>Descripción</th><th>Monto</th></tr></thead>
+                <tbody id="cash-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Registrar Ingreso / Gasto</h3></div>
+            <form id="form-cash" class="stack-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Tipo</label>
+                  <select class="input" name="movement_type">
+                    <option value="EGRESO">EGRESO (Gasto)</option>
+                    <option value="INGRESO">INGRESO</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Categoría</label>
+                  <select class="input" name="category">
+                    <option value="ARRIENDO">Arriendo</option>
+                    <option value="SERVICIOS">Servicios Públicos</option>
+                    <option value="COMPRA_INVENTARIO">Compra Inventario</option>
+                    <option value="TRANSPORTE">Transporte / Domicilios</option>
+                    <option value="NOMINA">Nómina</option>
+                    <option value="OTRO">Otro</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Monto ($)</label>
+                  <input class="input" name="amount" type="number" min="100" step="100" required />
+                </div>
+                <div class="form-group">
+                  <label>Método</label>
+                  <select class="input" name="payment_method">
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="NEQUI">Nequi</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Descripción</label>
+                <input class="input" name="description" placeholder="Ej. Pago recibo de agua" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Guardar Movimiento</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CONTACTS -->
+      <section id="view-contacts" class="view">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><h3>Clientes</h3></div>
+            <form id="form-customer" class="inline-form">
+              <div class="form-grid-2">
+                <input class="input" name="name" placeholder="Nombre o empresa" required />
+                <input class="input" name="document" placeholder="Cédula / NIT" />
+                <input class="input" name="phone" placeholder="Teléfono" />
+                <input class="input" name="address" placeholder="Dirección" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm mt-8">+ Agregar Cliente</button>
+            </form>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nombre</th><th>Doc/NIT</th><th>Teléfono</th><th>Dirección</th></tr></thead>
+                <tbody id="customers-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Proveedores</h3></div>
+            <form id="form-supplier" class="inline-form">
+              <div class="form-grid-2">
+                <input class="input" name="name" placeholder="Nombre del proveedor" required />
+                <input class="input" name="contact" placeholder="Contacto" />
+                <input class="input" name="phone" placeholder="Teléfono" />
+                <input class="input" name="email" placeholder="Correo" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm mt-8">+ Agregar Proveedor</button>
+            </form>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Proveedor</th><th>Contacto</th><th>Teléfono</th><th>Notas</th></tr></thead>
+                <tbody id="suppliers-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: CONFIGURACIÓN GOOGLE SHEETS -->
+  <div id="config-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3>⚙️ Conectar con Google Sheets</h3>
+        <button class="btn btn-sm btn-outline" id="btn-close-config">✕</button>
+      </div>
+      <p class="muted mb-12">
+        Pega la URL de tu aplicación web de <strong>Google Apps Script</strong> y el PIN que configuraste en <code>Code.gs</code>.
+        Si lo dejas vacío, el ERP funciona en <strong>Modo Demo Local</strong>.
+      </p>
+      <form id="form-config" class="stack-form">
+        <div class="form-group">
+          <label>URL de Google Apps Script (termina en /exec)</label>
+          <input type="url" id="cfg-url" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="form-group">
+          <label>PIN de acceso</label>
+          <input type="password" id="cfg-pin" class="input" placeholder="Ej. 1234" />
+        </div>
+        <div class="form-row">
+          <button type="button" id="btn-use-demo" class="btn btn-outline">Usar Modo Demo</button>
+          <button type="submit" class="btn btn-primary">Probar y Conectar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
