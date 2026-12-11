@@ -15,7 +15,7 @@
  * 7. Copia la URL de la aplicación web y pégala en el ERP (botón "Conectar Google Sheets").
  */
 
-const DEFAULT_PIN = "1234"; // <-- Cambia este PIN antes de implementar
+const DEFAULT_PIN = "150324"; // <-- Cambia este PIN antes de implementar
 
 const SHEETS = {
   PRODUCTS: "Productos",
@@ -162,6 +162,10 @@ function doPost(e) {
     switch (action) {
       case "create_product":
         return jsonResponse(createProduct(payload));
+      case "update_product_price":
+        return jsonResponse(updateProductPrice(payload));
+      case "bulk_update_prices":
+        return jsonResponse(bulkUpdatePrices(payload));
       case "create_movement":
         return jsonResponse(createMovement(payload));
       case "create_sale":
@@ -262,6 +266,40 @@ function createProduct(p) {
     movSh.appendRow([movId, id, sku, String(p.name).trim(), "ENTRADA", stock, 0, stock, cost, "ALTA-PRODUCTO", "Stock inicial", now]);
   }
   return { ok: true, id, sku };
+}
+
+function updateProductPrice(p) {
+  const prodSh = getSheet(SHEETS.PRODUCTS);
+  const products = getSheetObjects(SHEETS.PRODUCTS);
+  const idx = products.findIndex((x) => Number(x.id) === Number(p.product_id));
+  if (idx === -1) throw new Error("Producto no encontrado.");
+  const cost = Number(p.cost_price);
+  const sale = Number(p.sale_price);
+  if (cost < 0 || sale < 0) throw new Error("Los precios no pueden ser negativos.");
+  const rowNumber = idx + 2;
+  prodSh.getRange(rowNumber, 6).setValue(cost);
+  prodSh.getRange(rowNumber, 7).setValue(sale);
+  prodSh.getRange(rowNumber, 11).setValue(nowStr());
+  return { ok: true };
+}
+
+function bulkUpdatePrices(p) {
+  const pct = Number(p.percent);
+  if (!pct || isNaN(pct)) throw new Error("Porcentaje inválido.");
+  const factor = 1 + pct / 100;
+  const prodSh = getSheet(SHEETS.PRODUCTS);
+  const products = getSheetObjects(SHEETS.PRODUCTS);
+  const now = nowStr();
+  let updated = 0;
+  products.forEach((prod, idx) => {
+    if (!p.category || prod.category === p.category) {
+      const nextSale = Math.max(0, Math.round((Number(prod.sale_price || 0) * factor) / 100) * 100);
+      prodSh.getRange(idx + 2, 7).setValue(nextSale);
+      prodSh.getRange(idx + 2, 11).setValue(now);
+      updated++;
+    }
+  });
+  return { ok: true, updated };
 }
 
 function createMovement(m) {
