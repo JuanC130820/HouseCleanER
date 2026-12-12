@@ -2,10 +2,11 @@
 // HouseClean ERP — Frontend conectado a Google Sheets (Apps Script) + Modo Demo
 // ============================================================================
 
-const CONFIG_KEY = "houseclean_erp_sheets_cfg";
-const DEMO_KEY = "houseclean_erp_demo_db_v2";
+const DEMO_KEY = "houseclean_erp_demo_db_v3";
 const AUTH_KEY = "houseclean_erp_auth";
 const AUTH_DIGEST = "db786223-ad862611";
+const SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyjffIaaBd9Lg0yafwV0KqD_TF_WA-QAk32aWwygylr3QbLzxL0hCyJIXXbghb4FD0rZA/exec";
+const SHEETS_API_PIN = "150324";
 
 const MONTH_NAMES = [
   "", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -49,6 +50,7 @@ function isAuthenticated() {
 function showLoginScreen() {
   document.getElementById("login-screen")?.classList.remove("hidden");
   document.getElementById("app-shell")?.classList.add("hidden");
+  requestAnimationFrame(resizeAgFields);
   const userInput = document.getElementById("login-user");
   if (userInput) userInput.focus();
 }
@@ -56,9 +58,29 @@ function showLoginScreen() {
 function enterERP() {
   document.getElementById("login-screen")?.classList.add("hidden");
   document.getElementById("app-shell")?.classList.remove("hidden");
+  updateGreeting();
   updateConnBadge();
+  requestAnimationFrame(resizeAgFields);
   refreshView(state.currentView);
 }
+
+function updateGreeting() {
+  const el = document.getElementById("hero-eyebrow");
+  if (!el) return;
+  const h = new Date().getHours();
+  const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+  el.textContent = `${saludo}, ADMIN · HouseClean ERP`;
+}
+
+window.openQuickCashTab = () => {
+  document.querySelectorAll("#dash-right-menu .right-menu-btn").forEach((b) => b.classList.remove("active"));
+  document.querySelectorAll(".rtab-pane").forEach((p) => p.classList.remove("active"));
+  const btn = document.querySelector('#dash-right-menu .right-menu-btn[data-rtab="new-cash"]');
+  btn?.classList.add("active");
+  document.getElementById("rtab-new-cash")?.classList.add("active");
+  dashState.rightTab = "new-cash";
+  document.getElementById("rtab-new-cash")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
 
 const state = {
   currentView: "pos",
@@ -83,28 +105,15 @@ const fmtCOP = (n) =>
 const nowStr = () => new Date().toISOString().replace("T", " ").slice(0, 19);
 
 function getConfig() {
-  try {
-    return JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}");
-  } catch {
-    return {};
-  }
+  return { url: SHEETS_API_URL, pin: SHEETS_API_PIN };
 }
 
 function isLiveMode() {
-  const cfg = getConfig();
-  return Boolean(cfg.url && cfg.url.startsWith("http"));
+  return Boolean(SHEETS_API_URL && SHEETS_API_URL.startsWith("http"));
 }
 
 function updateConnBadge() {
-  const badge = document.getElementById("conn-badge");
-  if (!badge) return;
-  if (isLiveMode()) {
-    badge.className = "conn-badge live";
-    badge.innerHTML = '<span class="dot"></span>Conectado a Google Sheets';
-  } else {
-    badge.className = "conn-badge demo";
-    badge.innerHTML = '<span class="dot"></span>Modo demo local';
-  }
+  // Conexión 100% automática a 001.Inventario (sin botón ni modal manual)
 }
 
 function showToast(msg, type = "success") {
@@ -123,16 +132,19 @@ function getDemoDB() {
   const now = nowStr();
   const initial = {
     products: [
-      { id: 1, sku: "DET-001", name: "Detergente Líquido Ropa x 1L", category: "Detergentes y Jabones", unit: "Litro", cost_price: 5500, sale_price: 9500, stock: 24, min_stock: 6, active: 1 },
-      { id: 2, sku: "DET-002", name: "Detergente Líquido Ropa x Galón", category: "Detergentes y Jabones", unit: "Galón", cost_price: 17500, sale_price: 28000, stock: 12, min_stock: 4, active: 1 },
-      { id: 3, sku: "DES-001", name: "Cloro / Hipoclorito al 5% x 1L", category: "Desinfectantes y Cloro", unit: "Litro", cost_price: 2200, sale_price: 4500, stock: 30, min_stock: 8, active: 1 },
-      { id: 4, sku: "DES-003", name: "Amonio Cuaternario x 1L", category: "Desinfectantes y Cloro", unit: "Litro", cost_price: 5800, sale_price: 10500, stock: 4, min_stock: 5, active: 1 },
-      { id: 5, sku: "ARO-001", name: "Limpiapisos Lavanda x 1L", category: "Aromatizantes", unit: "Litro", cost_price: 3200, sale_price: 6500, stock: 20, min_stock: 6, active: 1 },
-      { id: 6, sku: "IMP-004", name: "Bolsas de Basura Industriales x 10", category: "Implementos de Aseo", unit: "Paquete", cost_price: 4200, sale_price: 7500, stock: 3, min_stock: 6, active: 1 },
-      { id: 7, sku: "KIT-001", name: "Kit Aseo Básico Hogar (4 prod.)", category: "Kits de Aseo", unit: "Kit", cost_price: 18000, sale_price: 32000, stock: 6, min_stock: 2, active: 1 },
+      { id: 2, sku: "00001", name: "JABON REY", category: "Detergente", unit: "500 ML", cost_price: 0, sale_price: 3500, stock: 100, min_stock: 10, active: 1 },
+      { id: 3, sku: "00002", name: "JABON REY", category: "Detergente", unit: "1 L", cost_price: 0, sale_price: 6000, stock: 100, min_stock: 10, active: 1 },
+      { id: 4, sku: "00003", name: "JABON REY", category: "Detergente", unit: "2 L", cost_price: 0, sale_price: 12000, stock: 100, min_stock: 10, active: 1 },
+      { id: 5, sku: "00004", name: "JABON REY", category: "Detergente", unit: "3 L", cost_price: 0, sale_price: 17900, stock: 100, min_stock: 10, active: 1 },
+      { id: 6, sku: "00005", name: "JABON REY", category: "Detergente", unit: "3.8 L", cost_price: 0, sale_price: 21300, stock: 100, min_stock: 10, active: 1 },
+      { id: 7, sku: "00006", name: "TIPO ARIEL", category: "Detergente", unit: "500 ML", cost_price: 0, sale_price: 3500, stock: 100, min_stock: 10, active: 1 },
+      { id: 8, sku: "00007", name: "TIPO ARIEL", category: "Detergente", unit: "1 L", cost_price: 0, sale_price: 6000, stock: 100, min_stock: 10, active: 1 },
+      { id: 9, sku: "00008", name: "TIPO ARIEL", category: "Detergente", unit: "2 L", cost_price: 0, sale_price: 12000, stock: 100, min_stock: 10, active: 1 },
+      { id: 10, sku: "00009", name: "TIPO ARIEL", category: "Detergente", unit: "3 L", cost_price: 0, sale_price: 17900, stock: 100, min_stock: 10, active: 1 },
+      { id: 11, sku: "00010", name: "TIPO ARIEL", category: "Detergente", unit: "3.8 L", cost_price: 0, sale_price: 21300, stock: 100, min_stock: 10, active: 1 },
     ],
     movements: [
-      { id: 1, product_id: 1, sku: "DET-001", product_name: "Detergente Líquido Ropa x 1L", movement_type: "ENTRADA", quantity: 24, stock_before: 0, stock_after: 24, reference: "INV-INICIAL", note: "Carga inicial demo", created_at: now },
+      { id: 1, product_id: 2, sku: "00001", product_name: "JABON REY · 500 ML", movement_type: "ENTRADA", quantity: 100, stock_before: 0, stock_after: 100, reference: "001.Inventario", note: "Carga inicial inventario", created_at: now },
     ],
     sales: [
       { id: 1, receipt_number: "V-00001", customer_name: "Edificio Los Pinos PH", payment_method: "TRANSFERENCIA", total: 215000, status: "PAGADA", created_at: "2025-11-18 10:15:00", items: [{ product_name: "Detergente Líquido Ropa x Galón", quantity: 5 }, { product_name: "Cloro / Hipoclorito al 5% x 1L", quantity: 10 }, { product_name: "Bolsas de Basura Industriales x 10", quantity: 4 }] },
@@ -187,18 +199,41 @@ function saveDemoDB(db) {
   localStorage.setItem(DEMO_KEY, JSON.stringify(db));
 }
 
+// Costos locales opcionales (hasta que se cree la hoja de Costos del ERP)
+const COST_OVERRIDES_KEY = "houseclean_erp_local_costs";
+function getLocalCosts() {
+  try { return JSON.parse(localStorage.getItem(COST_OVERRIDES_KEY) || "{}"); } catch { return {}; }
+}
+function setLocalCost(sku, cost) {
+  const costs = getLocalCosts();
+  costs[String(sku)] = Number(cost || 0);
+  localStorage.setItem(COST_OVERRIDES_KEY, JSON.stringify(costs));
+}
+
 async function apiGet(action) {
-  if (isLiveMode()) {
+  // En modo conectado a 001.Inventario, el inventario (products) viene 100% en vivo de Google Sheets.
+  // Los demás módulos (ventas, caja, clientes, proveedores) se almacenan localmente hasta agregar sus hojas.
+  if (isLiveMode() && action === "products") {
     const cfg = getConfig();
-    const url = `${cfg.url}?action=${encodeURIComponent(action)}&pin=${encodeURIComponent(cfg.pin || "")}`;
+    const url = `${cfg.url}?action=products&pin=${encodeURIComponent(cfg.pin || SHEETS_API_PIN)}`;
     const res = await fetch(url);
     const data = await res.json();
     if (data.error) throw new Error(data.error);
-    return data;
+    const localCosts = getLocalCosts();
+    return data.map((p) => ({
+      ...p,
+      cost_price: localCosts[String(p.sku)] !== undefined ? localCosts[String(p.sku)] : Number(p.cost_price || 0),
+    }));
   }
 
   const db = getDemoDB();
-  if (action === "products") return db.products;
+  if (action === "products") {
+    const localCosts = getLocalCosts();
+    return db.products.map((p) => ({
+      ...p,
+      cost_price: localCosts[String(p.sku)] !== undefined ? localCosts[String(p.sku)] : Number(p.cost_price || 0),
+    }));
+  }
   if (action === "movements") return [...db.movements].reverse();
   if (action === "sales") return [...db.sales].reverse();
   if (action === "customers") return db.customers;
@@ -230,21 +265,112 @@ async function apiGet(action) {
   }
 }
 
-async function apiPost(action, payload) {
-  if (isLiveMode()) {
-    const cfg = getConfig();
-    const res = await fetch(cfg.url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, pin: cfg.pin || "", payload }),
-    });
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    return data;
-  }
+async function postToSheets(action, payload) {
+  const cfg = getConfig();
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, pin: cfg.pin || SHEETS_API_PIN, payload }),
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
 
+async function apiPost(action, payload) {
   const db = getDemoDB();
   const now = nowStr();
+
+  // Acciones que escriben directamente en 001.Inventario (Google Sheets) cuando está conectado
+  if (isLiveMode()) {
+    if (action === "create_sale") {
+      const sheetRes = await postToSheets("create_sale", payload);
+      const cust = db.customers.find((c) => c.id === payload.customer_id);
+      const saleId = db.sales.length + 1;
+      const receipt = `V-${String(saleId).padStart(5, "0")}`;
+      const status = payload.payment_method === "CREDITO" ? "PENDIENTE" : "PAGADA";
+
+      (sheetRes.updated_items || []).forEach((u) => {
+        db.movements.push({
+          id: db.movements.length + 1,
+          sku: u.sku,
+          product_name: `${u.name} · ${u.unit}`,
+          movement_type: "VENTA",
+          quantity: -u.quantity,
+          stock_before: u.stock_before,
+          stock_after: u.stock_after,
+          reference: receipt,
+          note: `Descontado en 001.Inventario (${receipt})`,
+          created_at: now,
+        });
+      });
+
+      db.sales.push({
+        id: saleId,
+        receipt_number: receipt,
+        customer_name: cust?.name || "Cliente Mostrador",
+        payment_method: payload.payment_method,
+        total: sheetRes.total,
+        status,
+        created_at: now,
+        items: (sheetRes.updated_items || []).map((u) => ({
+          product_name: `${u.name} (${u.unit})`,
+          quantity: u.quantity,
+        })),
+      });
+
+      if (status === "PAGADA" && sheetRes.total > 0) {
+        db.cash.push({
+          id: db.cash.length + 1,
+          movement_type: "INGRESO",
+          category: "VENTA",
+          amount: sheetRes.total,
+          payment_method: payload.payment_method,
+          reference: receipt,
+          description: `Venta ${receipt}`,
+          created_at: now,
+        });
+      }
+      saveDemoDB(db);
+      return { ok: true, receipt_number: receipt, total: sheetRes.total };
+    }
+
+    if (action === "create_product") {
+      const res = await postToSheets("create_product", payload);
+      if (payload.cost_price) setLocalCost(res.sku || payload.sku, payload.cost_price);
+      return res;
+    }
+
+    if (action === "create_movement") {
+      const prod = state.products.find((p) => Number(p.id) === Number(payload.product_id));
+      const res = await postToSheets("create_movement", { ...payload, sku: prod?.sku });
+      db.movements.push({
+        id: db.movements.length + 1,
+        sku: res.sku,
+        product_name: prod ? `${prod.name} · ${prod.unit}` : res.sku,
+        movement_type: payload.movement_type,
+        quantity: res.stock_after - res.stock_before,
+        stock_before: res.stock_before,
+        stock_after: res.stock_after,
+        reference: payload.reference || "001.Inventario",
+        note: payload.note || "Actualizado en Google Sheets",
+        created_at: now,
+      });
+      saveDemoDB(db);
+      return res;
+    }
+
+    if (action === "update_product_price") {
+      const prod = state.products.find((p) => Number(p.id) === Number(payload.product_id));
+      const res = await postToSheets("update_product_price", { ...payload, sku: prod?.sku });
+      if (prod?.sku) setLocalCost(prod.sku, payload.cost_price);
+      return res;
+    }
+
+    if (action === "bulk_update_prices") {
+      return postToSheets("bulk_update_prices", payload);
+    }
+  }
 
   if (action === "create_product") {
     const sku = String(payload.sku).trim().toUpperCase();
@@ -363,9 +489,10 @@ async function apiPost(action, payload) {
 function switchView(view) {
   state.currentView = view;
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-  document.querySelectorAll(".nav-btn[data-view]").forEach((b) => b.classList.remove("active"));
+  document.querySelectorAll(".nav-btn[data-view]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === view);
+  });
   document.getElementById(`view-${view}`).classList.add("active");
-  document.querySelector(`.nav-btn[data-view="${view}"]`).classList.add("active");
   const [title, subtitle] = VIEW_META[view];
   document.getElementById("view-title").textContent = title;
   document.getElementById("view-subtitle").textContent = subtitle;
@@ -542,6 +669,17 @@ function renderDashboard() {
   renderRightPanel();
 }
 
+function setKpiPill(id, text, styleClass) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!text) {
+    el.classList.add("hidden");
+    return;
+  }
+  el.textContent = text;
+  el.className = `kpi-pill ${styleClass}`;
+}
+
 function renderPeriodMode() {
   const sales = filterByPeriod(dashState.sales);
   const cashMovs = filterByPeriod(dashState.cash.movements || []);
@@ -549,6 +687,7 @@ function renderPeriodMode() {
   const ingresosTotal = cashMovs.filter((m) => m.movement_type === "INGRESO").reduce((a, m) => a + Number(m.amount || 0), 0);
   const gastosTotal = cashMovs.filter((m) => m.movement_type === "EGRESO").reduce((a, m) => a + Number(m.amount || 0), 0);
   const balance = ingresosTotal - gastosTotal;
+  const marginPct = ingresosTotal > 0 ? Math.round((balance / ingresosTotal) * 100) : 0;
 
   document.getElementById("kpi-sales-total").textContent = fmtCOP(ventasTotal);
   document.getElementById("kpi-sales-sub").textContent = `${sales.length} ventas en el período`;
@@ -558,6 +697,11 @@ function renderPeriodMode() {
   document.getElementById("kpi-expense-sub").textContent = `${cashMovs.filter((m) => m.movement_type === "EGRESO").length} egresos registrados`;
   document.getElementById("kpi-net-balance").textContent = fmtCOP(balance);
   document.getElementById("kpi-net-sub").textContent = "Ingresos menos gastos";
+
+  setKpiPill("kpi-sales-pill", `${sales.length} ops`, "pill-emerald");
+  setKpiPill("kpi-income-pill", `${cashMovs.filter((m) => m.movement_type === "INGRESO").length} ent`, "pill-emerald");
+  setKpiPill("kpi-expense-pill", ingresosTotal > 0 ? `${Math.round((gastosTotal / ingresosTotal) * 100)}%` : "", "pill-amber");
+  setKpiPill("kpi-net-pill", `${marginPct >= 0 ? "+" : ""}${marginPct}%`, balance >= 0 ? "pill-emerald" : "pill-amber");
 
   // Agrupar por mes (o por día si hay un solo mes filtrado)
   const byDay = dashState.month !== "all" || dashState.range === "30d";
@@ -584,8 +728,8 @@ function renderPeriodMode() {
     : "Evolución mensual según año y rango seleccionados";
 
   const activeSeriesDefs = [
-    { key: "ventas", label: "Ventas", color: "#15803d" },
-    { key: "ingresos", label: "Ingresos", color: "#22c55e" },
+    { key: "ventas", label: "Ventas", color: "#0e4a3d" },
+    { key: "ingresos", label: "Ingresos", color: "#2b8a72" },
     { key: "gastos", label: "Gastos", color: "#dc2626" },
   ].filter((s) => dashState.series === "all" || dashState.series === s.key);
 
@@ -613,13 +757,18 @@ function renderCompareMode() {
   const dBal = calcDeltaPct(a.balance, b.balance);
 
   document.getElementById("kpi-sales-total").textContent = fmtCOP(b.ventas);
-  document.getElementById("kpi-sales-sub").textContent = `${dSales >= 0 ? "+" : ""}${dSales}% vs ${labelA}`;
+  document.getElementById("kpi-sales-sub").textContent = `vs ${labelA}`;
   document.getElementById("kpi-income-total").textContent = fmtCOP(b.ingresos);
-  document.getElementById("kpi-income-sub").textContent = `${dInc >= 0 ? "+" : ""}${dInc}% vs ${labelA}`;
+  document.getElementById("kpi-income-sub").textContent = `vs ${labelA}`;
   document.getElementById("kpi-expense-total").textContent = fmtCOP(b.gastos);
-  document.getElementById("kpi-expense-sub").textContent = `${dExp >= 0 ? "+" : ""}${dExp}% vs ${labelA}`;
+  document.getElementById("kpi-expense-sub").textContent = `vs ${labelA}`;
   document.getElementById("kpi-net-balance").textContent = fmtCOP(b.balance);
-  document.getElementById("kpi-net-sub").textContent = `${dBal >= 0 ? "+" : ""}${dBal}% vs ${labelA}`;
+  document.getElementById("kpi-net-sub").textContent = `vs ${labelA}`;
+
+  setKpiPill("kpi-sales-pill", `${dSales >= 0 ? "+" : ""}${dSales}%`, dSales >= 0 ? "pill-emerald" : "pill-amber");
+  setKpiPill("kpi-income-pill", `${dInc >= 0 ? "+" : ""}${dInc}%`, dInc >= 0 ? "pill-emerald" : "pill-amber");
+  setKpiPill("kpi-expense-pill", `${dExp >= 0 ? "+" : ""}${dExp}%`, dExp <= 0 ? "pill-emerald" : "pill-amber");
+  setKpiPill("kpi-net-pill", `${dBal >= 0 ? "+" : ""}${dBal}%`, dBal >= 0 ? "pill-emerald" : "pill-amber");
 
   document.getElementById("dash-chart-title").textContent = `Comparativo: ${labelA} vs ${labelB}`;
   document.getElementById("dash-chart-subtitle").textContent = "Contraste directo por apartado entre los dos meses elegidos";
@@ -631,16 +780,16 @@ function renderCompareMode() {
   ].filter((m) => dashState.series === "all" || dashState.series === m.key);
 
   renderChartLegend([
-    { label: labelA, color: "#94a3b8" },
-    { label: labelB, color: "#15803d" },
+    { label: labelA, color: "#9cb5ae" },
+    { label: labelB, color: "#0e4a3d" },
   ]);
 
   renderBarChart(
     metrics.map((m) => ({
       label: m.label,
       values: [
-        { label: labelA, color: "#94a3b8", value: m.valA },
-        { label: labelB, color: "#15803d", value: m.valB },
+        { label: labelA, color: "#9cb5ae", value: m.valA },
+        { label: labelB, color: "#0e4a3d", value: m.valB },
       ],
     }))
   );
@@ -784,7 +933,7 @@ function renderDetailTable(sales, cashMovs) {
 }
 
 function renderPaymentAndTop(sales) {
-  // Métodos de pago
+  // Métodos de pago con barra multi-segmento esmeralda (estilo Employment Status)
   const byPay = {};
   let totalSales = 0;
   sales.forEach((s) => {
@@ -794,14 +943,26 @@ function renderPaymentAndTop(sales) {
     totalSales += val;
   });
   const payEntries = Object.entries(byPay).sort((a, b) => b[1] - a[1]);
+  const shades = ["#0e4a3d", "#1e6e5c", "#4d9484", "#8db8ae", "#c3dbd5"];
+  const payTotalEl = document.getElementById("dash-pay-total-label");
+  if (payTotalEl) payTotalEl.textContent = fmtCOP(totalSales);
+
   document.getElementById("dash-payment-breakdown").innerHTML = payEntries.length
-    ? payEntries.map(([pm, val]) => {
-        const pct = totalSales > 0 ? Math.round((val / totalSales) * 100) : 0;
-        return `<div class="bar-item">
-          <div class="bar-item-head"><span>${pm}</span><strong>${fmtCOP(val)} (${pct}%)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-        </div>`;
-      }).join("")
+    ? `<div class="multi-seg-bar">${payEntries
+        .map(([pm, val], idx) => {
+          const pct = totalSales > 0 ? Math.max(4, Math.round((val / totalSales) * 100)) : 0;
+          return `<span class="multi-seg-piece" style="flex:${pct};background:${shades[idx % shades.length]}" title="${pm}: ${fmtCOP(val)}"></span>`;
+        })
+        .join("")}</div>
+      <div class="pay-legend-list">${payEntries
+        .map(([pm, val], idx) => {
+          const pct = totalSales > 0 ? Math.round((val / totalSales) * 100) : 0;
+          return `<div class="pay-legend-row">
+            <span class="pay-legend-left"><span class="pay-dot" style="background:${shades[idx % shades.length]}"></span>${pm}</span>
+            <strong>${fmtCOP(val)} <span class="muted">(${pct}%)</span></strong>
+          </div>`;
+        })
+        .join("")}</div>`
     : `<p class="muted">Sin ventas en este período.</p>`;
 
   // Top 5 productos
@@ -856,7 +1017,7 @@ function renderRightPanel() {
 async function loadProducts() {
   state.products = await apiGet("products");
   document.getElementById("mov-product").innerHTML = state.products
-    .map((p) => `<option value="${p.id}">${p.sku} — ${p.name} (Stock: ${p.stock})</option>`)
+    .map((p) => `<option value="${p.id}">${p.sku} — ${p.name} (${p.unit}) · Stock: ${p.stock}</option>`)
     .join("");
 }
 
@@ -979,13 +1140,21 @@ window.saveProductPrice = async (id) => {
 // ---------- POS ----------
 function renderPosProducts() {
   const term = (document.getElementById("pos-search").value || "").toLowerCase();
-  const filtered = state.products.filter((p) => p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term));
+  const filtered = state.products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(term) ||
+      p.sku.toLowerCase().includes(term) ||
+      (p.unit || "").toLowerCase().includes(term)
+  );
   document.getElementById("pos-products").innerHTML = filtered.map((p) => `
     <button type="button" class="pos-item-card ${Number(p.stock) <= 0 ? "out" : ""}" onclick="addToCart(${p.id})" ${Number(p.stock) <= 0 ? "disabled" : ""}>
-      <span class="pos-item-sku">${p.sku}</span>
+      <div class="pos-item-head">
+        <span class="pos-item-sku">${p.sku}</span>
+        <span class="pos-item-unit">${p.unit}</span>
+      </div>
       <span class="pos-item-name">${p.name}</span>
       <span class="pos-item-price">${fmtCOP(p.sale_price)}</span>
-      <span class="pos-item-stock">Stock: ${p.stock} ${p.unit}</span>
+      <span class="pos-item-stock">Stock: ${p.stock}</span>
     </button>
   `).join("");
 }
@@ -995,10 +1164,17 @@ window.addToCart = (id) => {
   if (!prod || Number(prod.stock) <= 0) return;
   const ex = state.cart.find((c) => Number(c.product_id) === Number(id));
   if (ex) {
-    if (ex.quantity + 1 > Number(prod.stock)) return showToast(`No hay más stock de ${prod.name}`, "error");
+    if (ex.quantity + 1 > Number(prod.stock)) return showToast(`No hay más stock de ${prod.name} (${prod.unit})`, "error");
     ex.quantity += 1;
   } else {
-    state.cart.push({ product_id: Number(prod.id), name: prod.name, unit_price: Number(prod.sale_price), quantity: 1, max: Number(prod.stock) });
+    state.cart.push({
+      product_id: Number(prod.id),
+      sku: prod.sku,
+      name: `${prod.name} · ${prod.unit}`,
+      unit_price: Number(prod.sale_price),
+      quantity: 1,
+      max: Number(prod.stock),
+    });
   }
   renderCart();
 };
@@ -1179,61 +1355,30 @@ document.getElementById("form-bulk-price").addEventListener("submit", async (e) 
   }
 });
 
-// Modal configuración Google Sheets
-const modal = document.getElementById("config-modal");
-document.getElementById("btn-open-config")?.addEventListener("click", () => {
-  const cfg = getConfig();
-  document.getElementById("cfg-url").value = cfg.url || "";
-  document.getElementById("cfg-pin").value = cfg.pin || "";
-  modal.classList.remove("hidden");
-});
-document.getElementById("btn-close-config").addEventListener("click", () => modal.classList.add("hidden"));
-document.getElementById("btn-use-demo").addEventListener("click", () => {
-  localStorage.removeItem(CONFIG_KEY);
-  updateConnBadge();
-  modal.classList.add("hidden");
-  showToast("Modo demo local activado");
-  refreshView();
-});
-document.getElementById("form-config").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const url = document.getElementById("cfg-url").value.trim();
-  const pin = document.getElementById("cfg-pin").value.trim();
-  if (!url) {
-    localStorage.removeItem(CONFIG_KEY);
-    updateConnBadge();
-    modal.classList.add("hidden");
-    return refreshView();
-  }
-  try {
-    const testRes = await fetch(`${url}?action=ping&pin=${encodeURIComponent(pin)}`);
-    const data = await testRes.json();
-    if (data.error) throw new Error(data.error);
-    localStorage.setItem(CONFIG_KEY, JSON.stringify({ url, pin }));
-    updateConnBadge();
-    modal.classList.add("hidden");
-    showToast("Conectado a Google Sheets correctamente");
-    refreshView();
-  } catch (err) {
-    showToast("Error de conexión: " + err.message, "error");
-  }
-});
-
 // Formularios ERP
 document.getElementById("btn-complete-sale").addEventListener("click", async () => {
   if (!state.cart.length) return showToast("Agrega al menos un producto", "error");
+  const btn = document.getElementById("btn-complete-sale");
+  btn.disabled = true;
+  btn.textContent = "Guardando venta...";
   try {
     const res = await apiPost("create_sale", {
       customer_id: Number(document.getElementById("pos-customer").value) || null,
       payment_method: document.getElementById("pos-payment").value,
       discount: Number(document.getElementById("pos-discount").value || 0),
-      items: state.cart.map((c) => ({ product_id: c.product_id, quantity: c.quantity })),
+      items: state.cart.map((c) => ({ product_id: c.product_id, sku: c.sku, quantity: c.quantity })),
     });
     state.cart = [];
     document.getElementById("pos-discount").value = 0;
-    showToast(`Venta ${res.receipt_number} registrada (${fmtCOP(res.total)})`);
+    const syncedTxt = isLiveMode() ? " · Stock descontado en 001.Inventario" : "";
+    showToast(`Venta ${res.receipt_number} registrada (${fmtCOP(res.total)})${syncedTxt}`);
     await refreshView("pos");
-  } catch (err) { showToast(err.message, "error"); }
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Confirmar venta";
+  }
 });
 
 document.getElementById("form-new-product").addEventListener("submit", async (e) => {
@@ -1345,13 +1490,182 @@ document.getElementById("form-login")?.addEventListener("submit", (e) => {
   }
 });
 
-document.getElementById("btn-logout")?.addEventListener("click", () => {
-  closeMobileMenu();
-  sessionStorage.removeItem(AUTH_KEY);
-  localStorage.removeItem(AUTH_KEY);
-  document.getElementById("login-error")?.classList.add("hidden");
-  showLoginScreen();
+document.querySelectorAll('[data-action="logout"]').forEach((btn) => {
+  btn.addEventListener("click", () => {
+    closeMobileMenu();
+    sessionStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem(AUTH_KEY);
+    document.getElementById("login-error")?.classList.add("hidden");
+    showLoginScreen();
+  });
 });
+
+// ============================================================================
+// EFECTO ANTIGRAVITY: CAMPO DE PUNTOS INTERACTIVOS CON EL CURSOR
+// ============================================================================
+function createAntigravityField(canvasId, options) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return null;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const spacing = options.spacing || 28;
+  const radius = options.radius || 140;
+  const force = options.force || 18;
+  const baseSize = options.baseSize || 1.35;
+  const maxSize = options.maxSize || 2.9;
+  const baseColor = options.baseColor || [167, 243, 208];
+  const activeColor = options.activeColor || [74, 222, 128];
+  const baseAlpha = options.baseAlpha || 0.22;
+  const activeAlpha = options.activeAlpha || 0.9;
+
+  let width = 0;
+  let height = 0;
+  let dots = [];
+  const pointer = { x: -9999, y: -9999, active: false };
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width;
+    height = rect.height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    dots = [];
+    const cols = Math.ceil(width / spacing) + 1;
+    const rows = Math.ceil(height / spacing) + 1;
+    const offsetX = (width - (cols - 1) * spacing) / 2;
+    const offsetY = (height - (rows - 1) * spacing) / 2;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const ox = offsetX + c * spacing;
+        const oy = offsetY + r * spacing;
+        dots.push({ ox, oy, x: ox, y: oy, vx: 0, vy: 0, phase: (c * 0.35 + r * 0.5) });
+      }
+    }
+  }
+
+  function updatePointer(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointer.x = clientX - rect.left;
+    pointer.y = clientY - rect.top;
+    pointer.active = pointer.x >= -radius && pointer.x <= rect.width + radius && pointer.y >= -radius && pointer.y <= rect.height + radius;
+  }
+
+  window.addEventListener("mousemove", (e) => updatePointer(e.clientX, e.clientY), { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (e.touches && e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener("mouseleave", () => { pointer.active = false; });
+  window.addEventListener("touchend", () => { pointer.active = false; });
+  window.addEventListener("resize", resize, { passive: true });
+
+  let t = 0;
+  function step() {
+    if (canvas.getClientRects().length > 0 && width > 0 && height > 0) {
+      ctx.clearRect(0, 0, width, height);
+      t += 0.015;
+
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        let influence = 0;
+
+        if (!reducedMotion) {
+          // Respiración orgánica muy sutil
+          const driftX = Math.sin(t + d.phase) * 0.9;
+          const driftY = Math.cos(t * 0.9 + d.phase) * 0.9;
+          let targetX = d.ox + driftX;
+          let targetY = d.oy + driftY;
+
+          if (pointer.active) {
+            const dx = d.ox - pointer.x;
+            const dy = d.oy - pointer.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < radius && dist > 0.001) {
+              influence = 1 - dist / radius;
+              const smooth = influence * influence;
+              const push = smooth * force;
+              // Repulsión suave con ligero giro antigravedad
+              const nx = dx / dist;
+              const ny = dy / dist;
+              targetX += nx * push - ny * push * 0.22;
+              targetY += ny * push + nx * push * 0.22;
+            }
+          }
+
+          d.vx = (d.vx + (targetX - d.x) * 0.12) * 0.78;
+          d.vy = (d.vy + (targetY - d.y) * 0.12) * 0.78;
+          d.x += d.vx;
+          d.y += d.vy;
+        }
+
+        const rCol = Math.round(baseColor[0] + (activeColor[0] - baseColor[0]) * influence);
+        const gCol = Math.round(baseColor[1] + (activeColor[1] - baseColor[1]) * influence);
+        const bCol = Math.round(baseColor[2] + (activeColor[2] - baseColor[2]) * influence);
+        const alpha = baseAlpha + (activeAlpha - baseAlpha) * influence;
+        const size = baseSize + (maxSize - baseSize) * influence;
+
+        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  resize();
+  requestAnimationFrame(step);
+  return { resize };
+}
+
+const agFields = [
+  createAntigravityField("ag-login-canvas", {
+    spacing: 30,
+    radius: 165,
+    force: 24,
+    baseSize: 1.35,
+    maxSize: 3.1,
+    baseColor: [134, 239, 172],
+    activeColor: [74, 222, 128],
+    baseAlpha: 0.22,
+    activeAlpha: 0.95,
+  }),
+  createAntigravityField("ag-hero-canvas", {
+    spacing: 26,
+    radius: 145,
+    force: 20,
+    baseSize: 1.25,
+    maxSize: 2.7,
+    baseColor: [167, 243, 208],
+    activeColor: [255, 255, 255],
+    baseAlpha: 0.24,
+    activeAlpha: 0.9,
+  }),
+  createAntigravityField("ag-page-canvas", {
+    spacing: 30,
+    radius: 140,
+    force: 18,
+    baseSize: 1.25,
+    maxSize: 2.6,
+    baseColor: [14, 74, 61],
+    activeColor: [31, 130, 108],
+    baseAlpha: 0.14,
+    activeAlpha: 0.65,
+  }),
+];
+
+function resizeAgFields() {
+  if (typeof agFields !== "undefined") {
+    agFields.forEach((f) => f && f.resize());
+  }
+}
 
 // Inicio: exige inicio de sesión antes de entrar al ERP
 if (isAuthenticated()) {
@@ -1359,3 +1673,4 @@ if (isAuthenticated()) {
 } else {
   showLoginScreen();
 }
+requestAnimationFrame(resizeAgFields);

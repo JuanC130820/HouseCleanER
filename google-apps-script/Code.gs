@@ -1,123 +1,31 @@
 /**
  * ============================================================================
- * HouseClean ERP — Backend en Google Apps Script (Base de datos: Google Sheets)
+ * HouseClean ERP — Conector Directo para 001.Inventario (Google Sheets)
  * ============================================================================
- * INSTRUCCIONES RÁPIDAS:
- * 1. Crea una hoja nueva en Google Sheets (ej. "HouseClean ERP - Base de Datos").
+ * Diseñado específicamente para tu hoja actual ("Hoja 1") con 6 columnas:
+ *   Agrupador | Codigo | Nombre | Precio | Presentación | Stock
+ *
+ * NO crea pestañas extra ni modifica tu estructura actual.
+ * Cuando se confirma una venta en el Módulo de Ventas del ERP,
+ * este script descuenta automáticamente la cantidad vendida de la columna Stock.
+ *
+ * INSTALACIÓN (1 sola vez):
+ * 1. Abre tu archivo "001.Inventario" en Google Sheets.
  * 2. Ve a: Extensiones -> Apps Script.
- * 3. Borra el código que aparece y pega TODO este archivo.
- * 4. Cambia DEFAULT_PIN abajo por tu clave personal (ej. "4829").
- * 5. Selecciona la función "setupDatabase" arriba y haz clic en "Ejecutar" (una sola vez).
- *    Esto crea automáticamente las 7 pestañas y carga productos de ejemplo.
- * 6. Haz clic en: Implementar -> Nueva implementación -> Aplicación web
+ * 3. Borra todo lo que aparece y pega TODO este código. Guarda (Ctrl + S).
+ * 4. Haz clic en: Implementar -> Nueva implementación -> Aplicación web
+ *    - Descripción: HouseClean ERP Inventario
  *    - Ejecutar como: Yo
  *    - Quién tiene acceso: Cualquier persona
- * 7. Copia la URL de la aplicación web y pégala en el ERP (botón "Conectar Google Sheets").
+ * 5. Autoriza el permiso a tu cuenta de Google y copia la URL que termina en /exec.
+ * 6. Pega esa URL en el ERP (ícono de enlace en la barra superior) con PIN 150324.
  */
 
-const DEFAULT_PIN = "150324"; // <-- Cambia este PIN antes de implementar
-
-const SHEETS = {
-  PRODUCTS: "Productos",
-  MOVEMENTS: "Kardex",
-  SALES: "Ventas",
-  SALE_ITEMS: "DetalleVentas",
-  CASH: "Caja",
-  CUSTOMERS: "Clientes",
-  SUPPLIERS: "Proveedores",
-};
-
-const HEADERS = {
-  Productos: ["id", "sku", "name", "category", "unit", "cost_price", "sale_price", "stock", "min_stock", "active", "updated_at"],
-  Kardex: ["id", "product_id", "sku", "product_name", "movement_type", "quantity", "stock_before", "stock_after", "unit_cost", "reference", "note", "created_at"],
-  Ventas: ["id", "receipt_number", "customer_id", "customer_name", "payment_method", "subtotal", "discount", "total", "status", "notes", "created_at"],
-  DetalleVentas: ["id", "sale_id", "receipt_number", "product_id", "sku", "product_name", "quantity", "unit_price", "unit_cost", "line_total"],
-  Caja: ["id", "movement_type", "category", "amount", "payment_method", "reference", "description", "created_at"],
-  Clientes: ["id", "name", "document", "phone", "address", "notes", "created_at"],
-  Proveedores: ["id", "name", "contact", "phone", "email", "notes", "created_at"],
-};
+const DEFAULT_PIN = "150324";
+const PREFERRED_SHEET_NAMES = ["Hoja 1", "Inventario", "Productos"];
 
 // ============================================================================
-// 1. INICIALIZACIÓN AUTOMÁTICA DE LA HOJA DE CÁLCULO
-// ============================================================================
-function setupDatabase() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const now = nowStr();
-
-  Object.keys(HEADERS).forEach((sheetName) => {
-    let sh = ss.getSheetByName(sheetName);
-    if (!sh) {
-      sh = ss.insertSheet(sheetName);
-    }
-    if (sh.getLastRow() === 0) {
-      sh.appendRow(HEADERS[sheetName]);
-      const headerRange = sh.getRange(1, 1, 1, HEADERS[sheetName].length);
-      headerRange.setFontWeight("bold").setBackground("#0f172a").setFontColor("#ffffff");
-      sh.setFrozenRows(1);
-    }
-  });
-
-  // Cargar datos iniciales si la pestaña Productos está vacía
-  const prodSheet = ss.getSheetByName(SHEETS.PRODUCTS);
-  if (prodSheet.getLastRow() <= 1) {
-    const sampleProducts = [
-      [1, "DET-001", "Detergente Líquido Ropa x 1L", "Detergentes y Jabones", "Litro", 5500, 9500, 24, 6, 1, now],
-      [2, "DET-002", "Detergente Líquido Ropa x Galón", "Detergentes y Jabones", "Galón", 17500, 28000, 12, 4, 1, now],
-      [3, "DET-003", "Jabón Lavaloza Limón x 1L", "Detergentes y Jabones", "Litro", 4800, 8500, 18, 5, 1, now],
-      [4, "DES-001", "Cloro / Hipoclorito al 5% x 1L", "Desinfectantes y Cloro", "Litro", 2200, 4500, 30, 8, 1, now],
-      [5, "DES-002", "Desengrasante Industrial x 1L", "Desinfectantes y Cloro", "Litro", 6200, 11000, 14, 5, 1, now],
-      [6, "DES-003", "Amonio Cuaternario x 1L", "Desinfectantes y Cloro", "Litro", 5800, 10500, 4, 5, 1, now],
-      [7, "ARO-001", "Limpiapisos Lavanda x 1L", "Aromatizantes", "Litro", 3200, 6500, 20, 6, 1, now],
-      [8, "ARO-002", "Ambientador Spray Citronela x 500ml", "Aromatizantes", "Unidad", 4500, 9000, 10, 4, 1, now],
-      [9, "IMP-001", "Trapero Microfibra con Palo", "Implementos de Aseo", "Unidad", 9500, 16500, 8, 3, 1, now],
-      [10, "IMP-002", "Escoba Cerda Suave", "Implementos de Aseo", "Unidad", 7500, 13500, 9, 3, 1, now],
-      [11, "IMP-003", "Paño Microfibra x 3 Unidades", "Implementos de Aseo", "Paquete", 5000, 9500, 15, 5, 1, now],
-      [12, "IMP-004", "Bolsas de Basura Industriales x 10", "Implementos de Aseo", "Paquete", 4200, 7500, 3, 6, 1, now],
-      [13, "KIT-001", "Kit Aseo Básico Hogar (4 productos)", "Kits de Aseo", "Kit", 18000, 32000, 6, 2, 1, now],
-    ];
-    prodSheet.getRange(2, 1, sampleProducts.length, sampleProducts[0].length).setValues(sampleProducts);
-
-    // Registrar inventario inicial en Kardex
-    const movSheet = ss.getSheetByName(SHEETS.MOVEMENTS);
-    const initialMovs = sampleProducts.map((p, i) => [
-      i + 1, p[0], p[1], p[2], "ENTRADA", p[7], 0, p[7], p[5], "INV-INICIAL", "Carga inicial de inventario", now,
-    ]);
-    movSheet.getRange(2, 1, initialMovs.length, initialMovs[0].length).setValues(initialMovs);
-  }
-
-  const custSheet = ss.getSheetByName(SHEETS.CUSTOMERS);
-  if (custSheet.getLastRow() <= 1) {
-    custSheet.getRange(2, 1, 3, 7).setValues([
-      [1, "Cliente Mostrador", "000000000", "", "Local", "Ventas rápidas de mostrador", now],
-      [2, "Edificio Los Pinos PH", "900456123-1", "3012223344", "Calle 45 # 12-30", "Compra mensual", now],
-      [3, "Restaurante El Buen Sabor", "901234567-8", "3128889900", "Carrera 15 # 28-10", "Compra semanal", now],
-    ]);
-  }
-
-  const supSheet = ss.getSheetByName(SHEETS.SUPPLIERS);
-  if (supSheet.getLastRow() <= 1) {
-    supSheet.getRange(2, 1, 2, 7).setValues([
-      [1, "Químicos del Valle S.A.S.", "Carlos Mendoza", "3104558899", "ventas@quimicosvalle.co", "Entregas martes y viernes", now],
-      [2, "Distribuidora Aseo Hogar", "Laura Gómez", "3157782211", "pedidos@aseohogar.co", "Implementos y bolsas", now],
-    ]);
-  }
-
-  const cashSheet = ss.getSheetByName(SHEETS.CASH);
-  if (cashSheet.getLastRow() <= 1) {
-    cashSheet.appendRow([1, "INGRESO", "APERTURA_CAJA", 200000, "EFECTIVO", "CAJA-001", "Base inicial de caja del local", now]);
-  }
-
-  // Eliminar "Hoja 1" / "Sheet1" vacía si existe
-  ["Hoja 1", "Sheet1"].forEach((defaultName) => {
-    const def = ss.getSheetByName(defaultName);
-    if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) {
-      ss.deleteSheet(def);
-    }
-  });
-}
-
-// ============================================================================
-// 2. ENDPOINTS HTTP (doGet / doPost)
+// ENDPOINTS HTTP (GET y POST)
 // ============================================================================
 function doGet(e) {
   try {
@@ -125,26 +33,24 @@ function doGet(e) {
     verifyPin(params.pin);
     const action = params.action || "ping";
 
-    switch (action) {
-      case "ping":
-        return jsonResponse({ ok: true, app: "HouseClean ERP (Google Sheets)", timestamp: nowStr() });
-      case "dashboard":
-        return jsonResponse(getDashboard());
-      case "products":
-        return jsonResponse(getSheetObjects(SHEETS.PRODUCTS).filter((p) => Number(p.active) === 1));
-      case "movements":
-        return jsonResponse(getSheetObjects(SHEETS.MOVEMENTS).reverse().slice(0, 80));
-      case "sales":
-        return jsonResponse(getSalesWithItems());
-      case "cash":
-        return jsonResponse(getCashSummary());
-      case "customers":
-        return jsonResponse(getSheetObjects(SHEETS.CUSTOMERS));
-      case "suppliers":
-        return jsonResponse(getSheetObjects(SHEETS.SUPPLIERS));
-      default:
-        return jsonResponse({ error: "Acción no reconocida: " + action }, 400);
+    if (action === "ping") {
+      const sheet = getInventorySheet();
+      const rows = readInventoryRows(sheet);
+      return jsonResponse({
+        ok: true,
+        spreadsheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
+        sheet: sheet.getName(),
+        products_count: rows.length,
+        timestamp: nowStr(),
+      });
     }
+
+    if (action === "products") {
+      const sheet = getInventorySheet();
+      return jsonResponse(readInventoryRows(sheet));
+    }
+
+    return jsonResponse({ error: "Acción GET no soportada: " + action });
   } catch (err) {
     return jsonResponse({ error: err.message || String(err) });
   }
@@ -160,24 +66,18 @@ function doPost(e) {
     const payload = body.payload || {};
 
     switch (action) {
-      case "create_product":
-        return jsonResponse(createProduct(payload));
-      case "update_product_price":
-        return jsonResponse(updateProductPrice(payload));
-      case "bulk_update_prices":
-        return jsonResponse(bulkUpdatePrices(payload));
-      case "create_movement":
-        return jsonResponse(createMovement(payload));
       case "create_sale":
-        return jsonResponse(createSale(payload));
-      case "create_cash":
-        return jsonResponse(createCashMovement(payload));
-      case "create_customer":
-        return jsonResponse(createCustomer(payload));
-      case "create_supplier":
-        return jsonResponse(createSupplier(payload));
+        return jsonResponse(deductStockForSale(payload));
+      case "create_product":
+        return jsonResponse(addProductRow(payload));
+      case "create_movement":
+        return jsonResponse(applyInventoryMovement(payload));
+      case "update_product_price":
+        return jsonResponse(updateProductPriceRow(payload));
+      case "bulk_update_prices":
+        return jsonResponse(bulkUpdatePriceRows(payload));
       default:
-        return jsonResponse({ error: "Acción POST no reconocida: " + action });
+        return jsonResponse({ error: "Acción POST no soportada: " + action });
     }
   } catch (err) {
     return jsonResponse({ error: err.message || String(err) });
@@ -187,340 +87,283 @@ function doPost(e) {
 }
 
 // ============================================================================
-// 3. LÓGICA DE NEGOCIO ERP
+// LECTURA Y MAPEO DE COLUMNAS DE 001.Inventario
 // ============================================================================
-function getDashboard() {
-  const products = getSheetObjects(SHEETS.PRODUCTS).filter((p) => Number(p.active) === 1);
-  const sales = getSheetObjects(SHEETS.SALES).filter((s) => s.status !== "ANULADA");
-  const cash = getCashSummary();
+function getInventorySheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  for (let i = 0; i < PREFERRED_SHEET_NAMES.length; i++) {
+    const found = ss.getSheetByName(PREFERRED_SHEET_NAMES[i]);
+    if (found) return found;
+  }
+  return ss.getSheets()[0];
+}
 
-  const todayPrefix = nowStr().slice(0, 10);
-  const monthPrefix = nowStr().slice(0, 7);
+function normalizeHeader(str) {
+  return String(str || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
-  let invCost = 0;
-  let invSale = 0;
-  let totalUnits = 0;
-  const lowStock = [];
-
-  products.forEach((p) => {
-    const st = Number(p.stock || 0);
-    const min = Number(p.min_stock || 0);
-    totalUnits += st;
-    invCost += st * Number(p.cost_price || 0);
-    invSale += st * Number(p.sale_price || 0);
-    if (st <= min) lowStock.push(p);
+function getColumnMap(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 6);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  const map = {};
+  headers.forEach((h, idx) => {
+    const key = normalizeHeader(h);
+    if (key.includes("agrupador") || key.includes("categoria")) map.category = idx;
+    else if (key.includes("codigo") || key.includes("sku")) map.sku = idx;
+    else if (key.includes("nombre") || key.includes("producto")) map.name = idx;
+    else if (key.includes("precio")) map.price = idx;
+    else if (key.includes("presentacion") || key.includes("unidad")) map.unit = idx;
+    else if (key.includes("stock") || key.includes("cantidad")) map.stock = idx;
   });
 
-  const salesToday = sales.filter((s) => String(s.created_at).startsWith(todayPrefix));
-  const salesMonth = sales.filter((s) => String(s.created_at).startsWith(monthPrefix));
+  // Respaldo por posición estándar A..F si algún encabezado cambia
+  if (map.category === undefined) map.category = 0;
+  if (map.sku === undefined) map.sku = 1;
+  if (map.name === undefined) map.name = 2;
+  if (map.price === undefined) map.price = 3;
+  if (map.unit === undefined) map.unit = 4;
+  if (map.stock === undefined) map.stock = 5;
+  return map;
+}
+
+function parseNumber(val) {
+  if (typeof val === "number") return val;
+  const cleaned = String(val || "").replace(/[^0-9.-]/g, "");
+  const n = Number(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+
+function readInventoryRows(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+  const lastCol = Math.max(sheet.getLastColumn(), 6);
+  const displayRows = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+  const rawRows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  const cols = getColumnMap(sheet);
+
+  const products = [];
+  for (let i = 0; i < displayRows.length; i++) {
+    const dRow = displayRows[i];
+    const rRow = rawRows[i];
+    const sku = String(dRow[cols.sku] || "").trim();
+    const name = String(dRow[cols.name] || "").trim();
+    if (!sku && !name) continue;
+
+    products.push({
+      id: i + 2, // Número de fila real en Google Sheets (fila 2 en adelante)
+      row: i + 2,
+      sku: sku,
+      name: name,
+      category: String(dRow[cols.category] || "").trim() || "General",
+      unit: String(dRow[cols.unit] || "").trim() || "Unidad",
+      sale_price: parseNumber(rRow[cols.price]),
+      cost_price: 0, // El costo se manejará luego en una hoja aparte
+      stock: parseNumber(rRow[cols.stock]),
+      min_stock: 10,
+      active: 1,
+    });
+  }
+  return products;
+}
+
+function findProduct(products, productId, sku) {
+  let found = null;
+  if (sku) {
+    const targetSku = String(sku).trim().toUpperCase();
+    found = products.find((p) => String(p.sku).trim().toUpperCase() === targetSku);
+  }
+  if (!found && productId !== undefined && productId !== null) {
+    found = products.find((p) => Number(p.id) === Number(productId));
+  }
+  return found;
+}
+
+// ============================================================================
+// OPERACIONES DE ESCRITURA SOBRE 001.Inventario (Hoja 1)
+// ============================================================================
+
+/**
+ * Descuenta el stock de los productos vendidos directamente en la columna Stock.
+ */
+function deductStockForSale(payload) {
+  if (!payload.items || !payload.items.length) {
+    throw new Error("Agrega al menos un producto a la venta.");
+  }
+
+  const sheet = getInventorySheet();
+  const cols = getColumnMap(sheet);
+  const products = readInventoryRows(sheet);
+
+  // 1. Validar stock disponible de TODOS los productos antes de descontar
+  const updates = payload.items.map((item) => {
+    const prod = findProduct(products, item.product_id, item.sku);
+    if (!prod) {
+      throw new Error("Producto no encontrado en 001.Inventario (ID/SKU: " + (item.sku || item.product_id) + ")");
+    }
+    const qty = Number(item.quantity || 0);
+    if (qty <= 0) throw new Error("Cantidad inválida para " + prod.name);
+    if (prod.stock < qty) {
+      throw new Error("Stock insuficiente para " + prod.name + " (" + prod.unit + "). Disponible: " + prod.stock);
+    }
+    const unitPrice = item.unit_price !== undefined ? Number(item.unit_price) : prod.sale_price;
+    return {
+      prod,
+      qty,
+      unitPrice,
+      stockBefore: prod.stock,
+      stockAfter: prod.stock - qty,
+      lineTotal: Math.round(unitPrice * qty),
+    };
+  });
+
+  // 2. Aplicar descuentos en la columna Stock de Google Sheets
+  updates.forEach((u) => {
+    sheet.getRange(u.prod.row, cols.stock + 1).setValue(u.stockAfter);
+  });
+  SpreadsheetApp.flush();
+
+  const subtotal = updates.reduce((acc, u) => acc + u.lineTotal, 0);
+  const discount = Number(payload.discount || 0);
+  const total = Math.max(0, subtotal - discount);
 
   return {
-    inventory: {
-      total_products: products.length,
-      total_units: totalUnits,
-      inventory_cost_value: invCost,
-      inventory_sale_value: invSale,
-      low_stock_count: lowStock.length,
-    },
-    sales_today: {
-      count: salesToday.length,
-      total: salesToday.reduce((a, b) => a + Number(b.total || 0), 0),
-    },
-    sales_month: {
-      count: salesMonth.length,
-      total: salesMonth.reduce((a, b) => a + Number(b.total || 0), 0),
-    },
-    cash: {
-      total_in: cash.total_in,
-      total_out: cash.total_out,
-      balance: cash.balance,
-    },
-    low_stock_items: lowStock.slice(0, 10),
-    recent_sales: sales.slice(-8).reverse(),
+    ok: true,
+    total: total,
+    subtotal: subtotal,
+    updated_items: updates.map((u) => ({
+      sku: u.prod.sku,
+      name: u.prod.name,
+      unit: u.prod.unit,
+      quantity: u.qty,
+      stock_before: u.stockBefore,
+      stock_after: u.stockAfter,
+    })),
+    timestamp: nowStr(),
   };
 }
 
-function createProduct(p) {
-  const sh = getSheet(SHEETS.PRODUCTS);
-  const existing = getSheetObjects(SHEETS.PRODUCTS);
-  const sku = String(p.sku || "").trim().toUpperCase();
-  if (!sku || !p.name) throw new Error("SKU y nombre son obligatorios.");
-  if (existing.some((x) => String(x.sku).toUpperCase() === sku)) {
-    throw new Error("Ya existe un producto con el SKU " + sku);
+/**
+ * Agrega un nuevo producto respetando las 6 columnas exactas de Hoja 1.
+ */
+function addProductRow(p) {
+  const sheet = getInventorySheet();
+  const cols = getColumnMap(sheet);
+  const products = readInventoryRows(sheet);
+  const sku = String(p.sku || "").trim();
+  const name = String(p.name || "").trim();
+  if (!sku || !name) throw new Error("Código y Nombre son obligatorios.");
+  if (products.some((x) => x.sku.toUpperCase() === sku.toUpperCase())) {
+    throw new Error("Ya existe un producto con el código " + sku);
   }
 
-  const id = nextId(existing);
-  const stock = Number(p.stock || 0);
-  const cost = Number(p.cost_price || 0);
-  const now = nowStr();
+  const nextRow = sheet.getLastRow() + 1;
+  const rowWidth = Math.max(sheet.getLastColumn(), 6);
+  const values = new Array(rowWidth).fill("");
+  values[cols.category] = String(p.category || "Detergente").trim();
+  values[cols.sku] = sku;
+  values[cols.name] = name;
+  values[cols.price] = Number(p.sale_price || 0);
+  values[cols.unit] = String(p.unit || "Unidad").trim();
+  values[cols.stock] = Number(p.stock || 0);
 
-  sh.appendRow([
-    id, sku, String(p.name).trim(), String(p.category || "General").trim(),
-    String(p.unit || "Unidad").trim(), cost, Number(p.sale_price || 0),
-    stock, Number(p.min_stock || 5), 1, now,
-  ]);
+  // Guardar Código como texto para conservar ceros a la izquierda (ej. 00011)
+  sheet.getRange(nextRow, cols.sku + 1).setNumberFormat("@");
+  sheet.getRange(nextRow, 1, 1, rowWidth).setValues([values]);
+  SpreadsheetApp.flush();
 
-  if (stock > 0) {
-    const movSh = getSheet(SHEETS.MOVEMENTS);
-    const movId = nextId(getSheetObjects(SHEETS.MOVEMENTS));
-    movSh.appendRow([movId, id, sku, String(p.name).trim(), "ENTRADA", stock, 0, stock, cost, "ALTA-PRODUCTO", "Stock inicial", now]);
-  }
-  return { ok: true, id, sku };
+  return { ok: true, id: nextRow, sku: sku };
 }
 
-function updateProductPrice(p) {
-  const prodSh = getSheet(SHEETS.PRODUCTS);
-  const products = getSheetObjects(SHEETS.PRODUCTS);
-  const idx = products.findIndex((x) => Number(x.id) === Number(p.product_id));
-  if (idx === -1) throw new Error("Producto no encontrado.");
-  const cost = Number(p.cost_price);
-  const sale = Number(p.sale_price);
-  if (cost < 0 || sale < 0) throw new Error("Los precios no pueden ser negativos.");
-  const rowNumber = idx + 2;
-  prodSh.getRange(rowNumber, 6).setValue(cost);
-  prodSh.getRange(rowNumber, 7).setValue(sale);
-  prodSh.getRange(rowNumber, 11).setValue(nowStr());
-  return { ok: true };
-}
+/**
+ * Movimiento manual de inventario (ENTRADA, SALIDA, AJUSTE) sobre la columna Stock.
+ */
+function applyInventoryMovement(m) {
+  const sheet = getInventorySheet();
+  const cols = getColumnMap(sheet);
+  const products = readInventoryRows(sheet);
+  const prod = findProduct(products, m.product_id, m.sku);
+  if (!prod) throw new Error("Producto no encontrado en 001.Inventario.");
 
-function bulkUpdatePrices(p) {
-  const pct = Number(p.percent);
-  if (!pct || isNaN(pct)) throw new Error("Porcentaje inválido.");
-  const factor = 1 + pct / 100;
-  const prodSh = getSheet(SHEETS.PRODUCTS);
-  const products = getSheetObjects(SHEETS.PRODUCTS);
-  const now = nowStr();
-  let updated = 0;
-  products.forEach((prod, idx) => {
-    if (!p.category || prod.category === p.category) {
-      const nextSale = Math.max(0, Math.round((Number(prod.sale_price || 0) * factor) / 100) * 100);
-      prodSh.getRange(idx + 2, 7).setValue(nextSale);
-      prodSh.getRange(idx + 2, 11).setValue(now);
-      updated++;
-    }
-  });
-  return { ok: true, updated };
-}
-
-function createMovement(m) {
-  const prodSh = getSheet(SHEETS.PRODUCTS);
-  const products = getSheetObjects(SHEETS.PRODUCTS);
-  const idx = products.findIndex((x) => Number(x.id) === Number(m.product_id));
-  if (idx === -1) throw new Error("Producto no encontrado.");
-
-  const prod = products[idx];
-  const rowNumber = idx + 2;
-  const stockBefore = Number(prod.stock || 0);
   const qty = Number(m.quantity || 0);
   if (qty <= 0) throw new Error("La cantidad debe ser mayor a 0.");
 
-  const unitCost = m.unit_cost !== null && m.unit_cost !== undefined && m.unit_cost !== ""
-    ? Number(m.unit_cost)
-    : Number(prod.cost_price || 0);
-
-  let delta = 0;
-  let stockAfter = stockBefore;
+  let stockAfter = prod.stock;
   if (m.movement_type === "ENTRADA") {
-    delta = qty;
-    stockAfter = stockBefore + qty;
+    stockAfter = prod.stock + qty;
   } else if (m.movement_type === "SALIDA") {
-    if (stockBefore < qty) throw new Error("Stock insuficiente. Disponible: " + stockBefore);
-    delta = -qty;
-    stockAfter = stockBefore - qty;
+    if (prod.stock < qty) throw new Error("Stock insuficiente. Disponible: " + prod.stock);
+    stockAfter = prod.stock - qty;
   } else {
     stockAfter = qty;
-    delta = stockAfter - stockBefore;
   }
 
-  const now = nowStr();
-  // Columna 6 = cost_price, Columna 8 = stock, Columna 11 = updated_at
-  if (m.movement_type === "ENTRADA") {
-    prodSh.getRange(rowNumber, 6).setValue(unitCost);
-  }
-  prodSh.getRange(rowNumber, 8).setValue(stockAfter);
-  prodSh.getRange(rowNumber, 11).setValue(now);
+  sheet.getRange(prod.row, cols.stock + 1).setValue(stockAfter);
+  SpreadsheetApp.flush();
 
-  const movSh = getSheet(SHEETS.MOVEMENTS);
-  const movId = nextId(getSheetObjects(SHEETS.MOVEMENTS));
-  movSh.appendRow([
-    movId, prod.id, prod.sku, prod.name, m.movement_type, delta,
-    stockBefore, stockAfter, unitCost, m.reference || "", m.note || "", now,
-  ]);
-
-  if (m.movement_type === "ENTRADA" && m.register_cash_expense && unitCost > 0) {
-    const cashSh = getSheet(SHEETS.CASH);
-    const cashId = nextId(getSheetObjects(SHEETS.CASH));
-    cashSh.appendRow([
-      cashId, "EGRESO", "COMPRA_INVENTARIO", unitCost * qty,
-      m.payment_method || "EFECTIVO", m.reference || ("MOV-" + movId),
-      "Compra de " + qty + " " + prod.unit + " de " + prod.name, now,
-    ]);
-  }
-
-  return { ok: true, id: movId, stock_before: stockBefore, stock_after: stockAfter };
-}
-
-function createSale(s) {
-  if (!s.items || !s.items.length) throw new Error("Agrega al menos un producto.");
-  const prodSh = getSheet(SHEETS.PRODUCTS);
-  const products = getSheetObjects(SHEETS.PRODUCTS);
-  const customers = getSheetObjects(SHEETS.CUSTOMERS);
-
-  const cust = customers.find((c) => Number(c.id) === Number(s.customer_id));
-  const customerName = cust ? cust.name : "Cliente Mostrador";
-
-  let subtotal = 0;
-  const prepared = s.items.map((item) => {
-    const idx = products.findIndex((p) => Number(p.id) === Number(item.product_id));
-    if (idx === -1) throw new Error("Producto ID " + item.product_id + " no encontrado.");
-    const prod = products[idx];
-    const qty = Number(item.quantity || 0);
-    if (qty <= 0) throw new Error("Cantidad inválida.");
-    if (Number(prod.stock) < qty) {
-      throw new Error("Stock insuficiente para " + prod.name + " (disponible: " + prod.stock + ")");
-    }
-    const price = item.unit_price !== undefined ? Number(item.unit_price) : Number(prod.sale_price);
-    const lineTotal = Math.round(price * qty);
-    subtotal += lineTotal;
-    return { idx, prod, qty, price, cost: Number(prod.cost_price || 0), lineTotal };
-  });
-
-  const discount = Number(s.discount || 0);
-  const total = Math.max(0, subtotal - discount);
-  const salesSh = getSheet(SHEETS.SALES);
-  const saleId = nextId(getSheetObjects(SHEETS.SALES));
-  const receipt = "V-" + String(saleId).padStart(5, "0");
-  const status = s.payment_method === "CREDITO" ? "PENDIENTE" : "PAGADA";
-  const now = nowStr();
-
-  salesSh.appendRow([
-    saleId, receipt, s.customer_id || "", customerName,
-    s.payment_method || "EFECTIVO", subtotal, discount, total, status, s.notes || "", now,
-  ]);
-
-  const itemsSh = getSheet(SHEETS.SALE_ITEMS);
-  let itemId = nextId(getSheetObjects(SHEETS.SALE_ITEMS));
-  const movSh = getSheet(SHEETS.MOVEMENTS);
-  let movId = nextId(getSheetObjects(SHEETS.MOVEMENTS));
-
-  prepared.forEach((entry) => {
-    const rowNumber = entry.idx + 2;
-    const stockBefore = Number(entry.prod.stock);
-    const stockAfter = stockBefore - entry.qty;
-
-    itemsSh.appendRow([
-      itemId++, saleId, receipt, entry.prod.id, entry.prod.sku,
-      entry.prod.name, entry.qty, entry.price, entry.cost, entry.lineTotal,
-    ]);
-    prodSh.getRange(rowNumber, 8).setValue(stockAfter);
-    prodSh.getRange(rowNumber, 11).setValue(now);
-
-    movSh.appendRow([
-      movId++, entry.prod.id, entry.prod.sku, entry.prod.name, "VENTA", -entry.qty,
-      stockBefore, stockAfter, entry.cost, receipt, "Venta " + receipt, now,
-    ]);
-  });
-
-  if (status === "PAGADA" && total > 0) {
-    const cashSh = getSheet(SHEETS.CASH);
-    const cashId = nextId(getSheetObjects(SHEETS.CASH));
-    cashSh.appendRow([
-      cashId, "INGRESO", "VENTA", total, s.payment_method || "EFECTIVO",
-      receipt, "Venta " + receipt + " (" + customerName + ")", now,
-    ]);
-  }
-
-  return { ok: true, id: saleId, receipt_number: receipt, total, status };
-}
-
-function getSalesWithItems() {
-  const sales = getSheetObjects(SHEETS.SALES).reverse().slice(0, 50);
-  const allItems = getSheetObjects(SHEETS.SALE_ITEMS);
-  return sales.map((s) => ({
-    ...s,
-    items: allItems.filter((i) => Number(i.sale_id) === Number(s.id)),
-  }));
-}
-
-function getCashSummary() {
-  const movs = getSheetObjects(SHEETS.CASH);
-  let totalIn = 0;
-  let totalOut = 0;
-  movs.forEach((m) => {
-    const amt = Number(m.amount || 0);
-    if (m.movement_type === "INGRESO") totalIn += amt;
-    else totalOut += amt;
-  });
   return {
-    total_in: totalIn,
-    total_out: totalOut,
-    balance: totalIn - totalOut,
-    movements: movs.reverse().slice(0, 100),
+    ok: true,
+    sku: prod.sku,
+    stock_before: prod.stock,
+    stock_after: stockAfter,
   };
 }
 
-function createCashMovement(c) {
-  const amt = Number(c.amount || 0);
-  if (amt <= 0) throw new Error("El monto debe ser mayor a 0.");
-  const sh = getSheet(SHEETS.CASH);
-  const id = nextId(getSheetObjects(SHEETS.CASH));
-  sh.appendRow([
-    id, c.movement_type || "EGRESO", String(c.category || "OTRO").toUpperCase(),
-    amt, String(c.payment_method || "EFECTIVO").toUpperCase(),
-    c.reference || "", c.description || "", nowStr(),
-  ]);
-  return { ok: true, id };
+/**
+ * Actualiza el Precio de venta en la columna Precio de Hoja 1.
+ */
+function updateProductPriceRow(p) {
+  const sheet = getInventorySheet();
+  const cols = getColumnMap(sheet);
+  const products = readInventoryRows(sheet);
+  const prod = findProduct(products, p.product_id, p.sku);
+  if (!prod) throw new Error("Producto no encontrado en 001.Inventario.");
+
+  const salePrice = Number(p.sale_price);
+  if (isNaN(salePrice) || salePrice < 0) throw new Error("Precio inválido.");
+
+  sheet.getRange(prod.row, cols.price + 1).setValue(salePrice);
+  SpreadsheetApp.flush();
+
+  return { ok: true, sku: prod.sku, sale_price: salePrice };
 }
 
-function createCustomer(c) {
-  if (!c.name) throw new Error("El nombre es obligatorio.");
-  const sh = getSheet(SHEETS.CUSTOMERS);
-  const id = nextId(getSheetObjects(SHEETS.CUSTOMERS));
-  sh.appendRow([id, c.name, c.document || "", c.phone || "", c.address || "", c.notes || "", nowStr()]);
-  return { ok: true, id };
-}
+/**
+ * Ajuste porcentual masivo sobre la columna Precio de Hoja 1.
+ */
+function bulkUpdatePriceRows(p) {
+  const pct = Number(p.percent);
+  if (!pct || isNaN(pct)) throw new Error("Porcentaje inválido.");
 
-function createSupplier(s) {
-  if (!s.name) throw new Error("El nombre es obligatorio.");
-  const sh = getSheet(SHEETS.SUPPLIERS);
-  const id = nextId(getSheetObjects(SHEETS.SUPPLIERS));
-  sh.appendRow([id, s.name, s.contact || "", s.phone || "", s.email || "", s.notes || "", nowStr()]);
-  return { ok: true, id };
+  const sheet = getInventorySheet();
+  const cols = getColumnMap(sheet);
+  const products = readInventoryRows(sheet);
+  const factor = 1 + pct / 100;
+  let updated = 0;
+
+  products.forEach((prod) => {
+    if (!p.category || prod.category === p.category) {
+      const nextPrice = Math.max(0, Math.round((prod.sale_price * factor) / 100) * 100);
+      sheet.getRange(prod.row, cols.price + 1).setValue(nextPrice);
+      updated++;
+    }
+  });
+  SpreadsheetApp.flush();
+
+  return { ok: true, updated: updated };
 }
 
 // ============================================================================
-// 4. UTILIDADES
+// UTILIDADES
 // ============================================================================
 function verifyPin(pin) {
   const expected = PropertiesService.getScriptProperties().getProperty("ACCESS_PIN") || DEFAULT_PIN;
   if (expected && String(pin || "") !== String(expected)) {
     throw new Error("PIN de acceso incorrecto.");
   }
-}
-
-function getSheet(name) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
-  if (!sh) throw new Error("No existe la pestaña '" + name + "'. Ejecuta setupDatabase() primero.");
-  return sh;
-}
-
-function getSheetObjects(name) {
-  const sh = getSheet(name);
-  const values = sh.getDataRange().getValues();
-  if (values.length <= 1) return [];
-  const headers = values[0];
-  return values.slice(1).filter((r) => r.some((cell) => cell !== "")).map((row) => {
-    const obj = {};
-    headers.forEach((h, i) => {
-      obj[h] = row[i];
-    });
-    return obj;
-  });
-}
-
-function nextId(rows) {
-  if (!rows.length) return 1;
-  return Math.max(...rows.map((r) => Number(r.id || 0))) + 1;
 }
 
 function nowStr() {

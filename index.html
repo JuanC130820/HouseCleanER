@@ -3,20 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#15803d" />
+  <meta name="theme-color" content="#0e4a3d" />
   <title>HouseClean ERP — Gestión de Local de Aseo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="manifest" href="./manifest.json?v=2" />
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="manifest" href="./manifest.json?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <!-- PORTADA: INICIO DE SESIÓN -->
   <div id="login-screen" class="login-screen">
+    <canvas id="ag-login-canvas" class="ag-canvas" aria-hidden="true"></canvas>
     <div class="login-card">
       <div class="login-header">
-        <div class="login-logo">HC</div>
+        <div class="login-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 14.5L10.5 4h5L9 14.5H4Z" fill="#ffffff" />
+            <path d="M9.5 20L16 9.5h5L14.5 20h-5Z" fill="#86efac" />
+          </svg>
+        </div>
         <h1>HouseClean ERP</h1>
         <p class="muted">Sistema de gestión comercial · Acceso autorizado</p>
       </div>
@@ -72,44 +78,23 @@
     </div>
   </div>
 
-  <div class="layout hidden" id="app-shell">
-    <!-- Barra superior móvil (solo visible en pantallas <= 980px) -->
-    <header class="mobile-header">
-      <div class="brand">
-        <div class="brand-logo">HC</div>
-        <div class="brand-text mobile-brand-text">
-          <h1>HouseClean</h1>
-          <span>ERP</span>
-        </div>
-      </div>
-      <button id="btn-mobile-menu" class="sidebar-toggle mobile-menu-btn" aria-label="Abrir menú" title="Abrir menú">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="4" x2="20" y1="6" y2="6" />
-          <line x1="4" x2="20" y1="12" y2="12" />
-          <line x1="4" x2="20" y1="18" y2="18" />
-        </svg>
-      </button>
-    </header>
-
+  <!-- APP SHELL -->
+  <div class="app-shell hidden" id="app-shell">
+    <canvas id="ag-page-canvas" class="ag-page-canvas" aria-hidden="true"></canvas>
+    <!-- Backdrop & Drawer móvil -->
     <div id="mobile-backdrop" class="mobile-backdrop hidden" aria-hidden="true"></div>
-
-    <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-top">
-        <div class="brand">
-          <div class="brand-logo">HC</div>
-          <div class="brand-text">
-            <h1>HouseClean</h1>
-            <span>ERP</span>
-          </div>
+    <aside class="mobile-drawer" id="sidebar" aria-label="Menú móvil">
+      <div class="drawer-head">
+        <div class="brand-lockup">
+          <span class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 14.5L10.5 4h5L9 14.5H4Z" fill="#ffffff" />
+              <path d="M9.5 20L16 9.5h5L14.5 20h-5Z" fill="#86efac" />
+            </svg>
+          </span>
+          <span class="brand-name">HouseClean</span>
         </div>
-        <button id="btn-toggle-sidebar" class="sidebar-toggle" aria-label="Expandir menú" title="Expandir menú">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M9 3v18" />
-          </svg>
-        </button>
-        <button id="btn-close-mobile-menu" class="sidebar-toggle mobile-close-btn" aria-label="Cerrar menú" title="Cerrar menú">
+        <button id="btn-close-mobile-menu" class="icon-circle-btn" aria-label="Cerrar menú" title="Cerrar menú">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
@@ -117,104 +102,191 @@
         </button>
       </div>
 
-      <nav class="nav" aria-label="Navegación principal">
-        <button class="nav-btn active" data-view="pos" title="Módulo de Ventas">
+      <nav class="drawer-nav" aria-label="Navegación móvil">
+        <button class="nav-btn active" data-view="pos">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="8" cy="21" r="1" />
-            <circle cx="19" cy="21" r="1" />
+            <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
             <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
           </svg>
-          <span class="nav-label">Módulo de Ventas</span>
+          <span>Módulo de Ventas</span>
         </button>
-        <button class="nav-btn" data-view="inventory" title="Inventario">
+        <button class="nav-btn" data-view="inventory">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
-            <path d="M12 22V12" />
-            <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" />
-            <path d="m7.5 4.27 9 5.15" />
+            <path d="M12 22V12" /><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" /><path d="m7.5 4.27 9 5.15" />
           </svg>
-          <span class="nav-label">Inventario</span>
+          <span>Inventario</span>
         </button>
-        <button class="nav-btn" data-view="customers" title="Clientes">
+        <button class="nav-btn" data-view="customers">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
-          <span class="nav-label">Clientes</span>
+          <span>Clientes</span>
         </button>
-        <button class="nav-btn" data-view="suppliers" title="Proveedores">
+        <button class="nav-btn" data-view="suppliers">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
-            <path d="M15 18H9" />
+            <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" />
             <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
-            <circle cx="17" cy="18" r="2" />
-            <circle cx="7" cy="18" r="2" />
+            <circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" />
           </svg>
-          <span class="nav-label">Proveedores</span>
+          <span>Proveedores</span>
         </button>
-        <button class="nav-btn" data-view="pricing" title="Gestión de Precios">
+        <button class="nav-btn" data-view="pricing">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
             <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
           </svg>
-          <span class="nav-label">Gestión de Precios</span>
+          <span>Gestión de Precios</span>
         </button>
-        <button class="nav-btn" data-view="dashboard" title="Tablero">
+        <button class="nav-btn" data-view="dashboard">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="7" height="7" x="3" y="3" rx="1" />
-            <rect width="7" height="7" x="14" y="3" rx="1" />
-            <rect width="7" height="7" x="14" y="14" rx="1" />
-            <rect width="7" height="7" x="3" y="14" rx="1" />
+            <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" />
+            <rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />
           </svg>
-          <span class="nav-label">Tablero</span>
+          <span>Tablero</span>
         </button>
       </nav>
 
-      <div class="sidebar-bottom">
-        <button id="btn-logout" class="nav-btn logout-btn" title="Cerrar sesión">
+      <div class="drawer-footer">
+        <button type="button" class="drawer-logout" data-action="logout">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
             <polyline points="16 17 21 12 16 7" />
             <line x1="21" x2="9" y1="12" y2="12" />
           </svg>
-          <span class="nav-label">Cerrar sesión</span>
+          <span>Cerrar sesión</span>
         </button>
       </div>
     </aside>
 
-    <!-- Main -->
-    <main class="main">
-      <header class="topbar">
-        <div class="topbar-heading">
-          <h2 id="view-title">Módulo de Ventas</h2>
-          <p id="view-subtitle" class="muted">Punto de venta con descuento automático de inventario e ingreso a caja</p>
-        </div>
-        <div class="topbar-actions">
-          <button class="btn btn-outline btn-sm" id="btn-refresh">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-              <path d="M21 3v5h-5" />
-            </svg>
-            <span>Actualizar</span>
-          </button>
-          <button class="btn btn-primary" onclick="switchView('pos')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" />
-              <path d="M12 5v14" />
-            </svg>
-            <span>Nueva venta</span>
-          </button>
-        </div>
-      </header>
+    <!-- BANNER SUPERIOR ESMERALDA (ESTILO TALENTASYNC) -->
+    <header class="hero-header">
+      <canvas id="ag-hero-canvas" class="ag-canvas" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <!-- Fila 1: Barra de navegación superior -->
+        <div class="top-navbar">
+          <div class="brand-lockup">
+            <button id="btn-mobile-menu" class="icon-circle-btn mobile-menu-trigger" aria-label="Abrir menú" title="Abrir menú">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+              </svg>
+            </button>
+            <span class="brand-mark">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 14.5L10.5 4h5L9 14.5H4Z" fill="#ffffff" />
+                <path d="M9.5 20L16 9.5h5L14.5 20h-5Z" fill="#86efac" />
+              </svg>
+            </span>
+            <span class="brand-name">HouseClean</span>
+          </div>
 
+          <nav class="top-nav" aria-label="Navegación principal">
+            <button class="nav-btn active" data-view="pos" title="Módulo de Ventas">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
+                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+              </svg>
+              <span class="nav-label">Módulo de Ventas</span>
+            </button>
+            <button class="nav-btn" data-view="inventory" title="Inventario">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+                <path d="M12 22V12" /><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7" /><path d="m7.5 4.27 9 5.15" />
+              </svg>
+              <span class="nav-label">Inventario</span>
+            </button>
+            <button class="nav-btn" data-view="customers" title="Clientes">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span class="nav-label">Clientes</span>
+            </button>
+            <button class="nav-btn" data-view="suppliers" title="Proveedores">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" />
+                <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                <circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" />
+              </svg>
+              <span class="nav-label">Proveedores</span>
+            </button>
+            <button class="nav-btn" data-view="pricing" title="Gestión de Precios">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+                <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+              </svg>
+              <span class="nav-label">Gestión de Precios</span>
+            </button>
+            <button class="nav-btn" data-view="dashboard" title="Tablero">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" />
+                <rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />
+              </svg>
+              <span class="nav-label">Tablero</span>
+            </button>
+          </nav>
+
+          <div class="top-user-area">
+            <button id="btn-refresh" class="icon-circle-btn" aria-label="Actualizar datos" title="Actualizar datos">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+            <div class="user-pill">
+              <span class="user-avatar">AD</span>
+              <div class="user-meta">
+                <strong>ADMIN</strong>
+                <span>Administrador</span>
+              </div>
+            </div>
+            <button id="btn-logout" class="icon-circle-btn logout-circle" data-action="logout" aria-label="Cerrar sesión" title="Cerrar sesión">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" x2="9" y1="12" y2="12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fila 2: Saludo / Título de módulo y acciones rápidas -->
+        <div class="hero-greeting-bar">
+          <div class="hero-heading">
+            <span id="hero-eyebrow" class="hero-eyebrow">HouseClean ERP</span>
+            <h2 id="view-title">Módulo de Ventas</h2>
+            <p id="view-subtitle" class="hero-subtitle">Punto de venta con descuento automático de inventario e ingreso a caja</p>
+          </div>
+          <div class="hero-actions">
+            <button class="btn-hero-glass" onclick="switchView('dashboard')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" />
+                <rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />
+              </svg>
+              <span>Ver tablero</span>
+            </button>
+            <button class="btn-hero-white" onclick="switchView('pos')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" /><path d="M12 5v14" />
+              </svg>
+              <span>Nueva venta</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL SUPERPUESTO AL BANNER -->
+    <main class="main-canvas">
       <div id="toast" class="toast hidden"></div>
 
       <!-- 1. VIEW: MÓDULO DE VENTAS (POS) -->
       <section id="view-pos" class="view active">
         <div class="pos-grid">
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header">
               <h3>Catálogo rápido</h3>
               <div class="card-header-input">
@@ -224,7 +296,7 @@
             <div id="pos-products" class="pos-products-grid"></div>
           </div>
 
-          <div class="card pos-cart">
+          <div class="card card-elevated pos-cart">
             <div class="card-header">
               <h3>Carrito de venta</h3>
               <button class="btn btn-sm btn-outline" id="btn-clear-cart">Limpiar</button>
@@ -263,7 +335,7 @@
           </div>
         </div>
 
-        <div class="card mt-16">
+        <div class="card mt-18">
           <div class="card-header"><h3>Historial de ventas</h3></div>
           <div class="table-wrap">
             <table>
@@ -279,15 +351,14 @@
       <!-- 2. VIEW: INVENTARIO -->
       <section id="view-inventory" class="view">
         <div class="two-col-wide">
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header">
               <h3>Productos en inventario</h3>
               <div class="inline-actions">
                 <input type="text" id="inv-search" class="input" placeholder="Buscar SKU o nombre..." />
                 <button class="btn btn-primary btn-sm" id="btn-toggle-new-product">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M5 12h14" />
-                    <path d="M12 5v14" />
+                    <path d="M5 12h14" /><path d="M12 5v14" />
                   </svg>
                   <span>Producto</span>
                 </button>
@@ -325,7 +396,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header"><h3>Registrar movimiento (Kardex)</h3></div>
             <form id="form-movement" class="stack-form">
               <div class="form-group">
@@ -369,7 +440,7 @@
           </div>
         </div>
 
-        <div class="card mt-16">
+        <div class="card mt-18">
           <div class="card-header"><h3>Últimos movimientos de inventario (Kardex)</h3></div>
           <div class="table-wrap">
             <table>
@@ -385,7 +456,7 @@
       <!-- 3. VIEW: CLIENTES -->
       <section id="view-customers" class="view">
         <div class="two-col-wide">
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header">
               <h3>Directorio de clientes</h3>
               <div class="card-header-input">
@@ -400,7 +471,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header"><h3>Nuevo cliente</h3></div>
             <form id="form-customer" class="stack-form">
               <div class="form-group">
@@ -427,8 +498,7 @@
               </div>
               <button type="submit" class="btn btn-primary btn-full">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 12h14" />
-                  <path d="M12 5v14" />
+                  <path d="M5 12h14" /><path d="M12 5v14" />
                 </svg>
                 <span>Agregar cliente</span>
               </button>
@@ -440,7 +510,7 @@
       <!-- 4. VIEW: PROVEEDORES -->
       <section id="view-suppliers" class="view">
         <div class="two-col-wide">
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header">
               <h3>Directorio de proveedores</h3>
               <div class="card-header-input">
@@ -455,7 +525,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card card-elevated">
             <div class="card-header"><h3>Nuevo proveedor</h3></div>
             <form id="form-supplier" class="stack-form">
               <div class="form-group">
@@ -482,8 +552,7 @@
               </div>
               <button type="submit" class="btn btn-primary btn-full">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 12h14" />
-                  <path d="M12 5v14" />
+                  <path d="M5 12h14" /><path d="M12 5v14" />
                 </svg>
                 <span>Agregar proveedor</span>
               </button>
@@ -496,18 +565,56 @@
       <section id="view-pricing" class="view">
         <div class="kpi-grid kpi-3">
           <div class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="19" x2="5" y1="5" y2="19" /><circle cx="6.5" cy="6.5" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" />
+                </svg>
+              </span>
+              <span class="kpi-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+              </span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-value accent" id="pricing-avg-margin">0%</strong>
+            </div>
             <span class="kpi-label">Margen promedio</span>
-            <strong class="kpi-value accent" id="pricing-avg-margin">0%</strong>
             <span class="kpi-sub">Sobre precio de venta</span>
           </div>
+
           <div class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+                </svg>
+              </span>
+              <span class="kpi-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+              </span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-value" id="pricing-sale-value">$0</strong>
+            </div>
             <span class="kpi-label">Valor inventario (venta)</span>
-            <strong class="kpi-value" id="pricing-sale-value">$0</strong>
             <span class="kpi-sub">Potencial de ingresos</span>
           </div>
+
           <div class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" />
+                </svg>
+              </span>
+              <span class="kpi-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+              </span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-value positive" id="pricing-potential-profit">$0</strong>
+            </div>
             <span class="kpi-label">Utilidad potencial</span>
-            <strong class="kpi-value positive" id="pricing-potential-profit">$0</strong>
             <span class="kpi-sub" id="pricing-low-margin-count">0 con margen bajo</span>
           </div>
         </div>
@@ -551,9 +658,101 @@
         </div>
       </section>
 
-      <!-- 6. VIEW: TABLERO (DASHBOARD COMPLETO) -->
+      <!-- 6. VIEW: TABLERO (DASHBOARD COMPLETO ESTILO TALENTASYNC) -->
       <section id="view-dashboard" class="view">
-        <!-- Barra superior de fechas, años y comparativo -->
+        <!-- Fila flotante de 5 tarjetas sobre el borde del banner esmeralda -->
+        <div class="kpi-grid kpi-5">
+          <div class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
+                  <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                </svg>
+              </span>
+              <span class="kpi-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+              </span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-value" id="kpi-sales-total">$0</strong>
+              <span class="kpi-pill pill-emerald hidden" id="kpi-sales-pill"></span>
+            </div>
+            <span class="kpi-label">Ventas</span>
+            <span class="kpi-sub" id="kpi-sales-sub">0 ventas en el período</span>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" />
+                </svg>
+              </span>
+              <span class="kpi-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+              </span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-value positive" id="kpi-income-total">$0</strong>
+              <span class="kpi-pill pill-emerald hidden" id="kpi-income-pill"></span>
+            </div>
+            <span class="kpi-label">Ingresos</span>
+            <span class="kpi-sub" id="kpi-income-sub">Entradas registradas</span>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="kpi-icon kpi-icon-warn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="22 17 13.5 8.5 8.5 13.5 2 7" /><polyline points="16 17 22 17 22 11" />
+                </svg>
+              </span>
+              <span class="kpi-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+              </span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-value negative" id="kpi-expense-total">$0</strong>
+              <span class="kpi-pill pill-amber hidden" id="kpi-expense-pill"></span>
+            </div>
+            <span class="kpi-label">Gastos</span>
+            <span class="kpi-sub" id="kpi-expense-sub">Egresos registrados</span>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card-top">
+              <span class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+                </svg>
+              </span>
+              <span class="kpi-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+              </span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-value accent" id="kpi-net-balance">$0</strong>
+              <span class="kpi-pill pill-emerald hidden" id="kpi-net-pill"></span>
+            </div>
+            <span class="kpi-label">Balance neto</span>
+            <span class="kpi-sub" id="kpi-net-sub">Ingresos menos gastos</span>
+          </div>
+
+          <!-- 5ta tarjeta de acción rápida estilo "Add new widget" -->
+          <button type="button" class="kpi-card kpi-action-card" onclick="openQuickCashTab()">
+            <span class="kpi-action-circle">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" /><path d="M12 5v14" />
+              </svg>
+            </span>
+            <strong class="kpi-action-title">Registrar movimiento</strong>
+            <span class="kpi-sub">Ingreso o gasto rápido</span>
+          </button>
+        </div>
+
+        <!-- Barra de filtros: Fechas, Años y Comparativo entre meses -->
         <div class="dash-toolbar">
           <div class="dash-toolbar-group">
             <label for="dash-mode">Vista</label>
@@ -610,33 +809,8 @@
           </div>
         </div>
 
-        <!-- KPIs del período seleccionado -->
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <span class="kpi-label">Ventas</span>
-            <strong class="kpi-value" id="kpi-sales-total">$0</strong>
-            <span class="kpi-sub" id="kpi-sales-sub">0 ventas en el período</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Ingresos</span>
-            <strong class="kpi-value positive" id="kpi-income-total">$0</strong>
-            <span class="kpi-sub" id="kpi-income-sub">Entradas registradas</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Gastos</span>
-            <strong class="kpi-value negative" id="kpi-expense-total">$0</strong>
-            <span class="kpi-sub" id="kpi-expense-sub">Egresos registrados</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">Balance neto</span>
-            <strong class="kpi-value accent" id="kpi-net-balance">$0</strong>
-            <span class="kpi-sub" id="kpi-net-sub">Ingresos menos gastos</span>
-          </div>
-        </div>
-
-        <!-- Cuerpo dividido: Izquierda (Comportamiento + Filtros) / Derecha (Menú lateral de herramientas) -->
+        <!-- Cuerpo dividido: Izquierda (Comportamiento + Filtros) / Derecha (Menú contextual) -->
         <div class="dash-layout">
-          <!-- IZQUIERDA: Comportamiento de ventas, ingresos y gastos -->
           <div class="dash-left">
             <div class="card">
               <div class="card-header dash-chart-header">
@@ -671,7 +845,7 @@
               </div>
             </div>
 
-            <div class="card mt-16">
+            <div class="card mt-18">
               <div class="card-header">
                 <h3 id="dash-detail-title">Detalle de movimientos del período</h3>
                 <span class="muted" id="dash-detail-count">0 registros</span>
@@ -693,7 +867,7 @@
             </div>
           </div>
 
-          <!-- DERECHA: Panel con menú contextual -->
+          <!-- DERECHA: Menú contextual -->
           <aside class="dash-right">
             <div class="card dash-right-card">
               <div class="right-menu" id="dash-right-menu" role="tablist" aria-label="Menú del tablero">
@@ -707,9 +881,9 @@
                 <div class="right-section">
                   <div class="right-section-head">
                     <h4>Métodos de pago</h4>
-                    <span class="muted">Ventas del período</span>
+                    <span class="muted" id="dash-pay-total-label">Ventas del período</span>
                   </div>
-                  <div id="dash-payment-breakdown" class="bar-list"></div>
+                  <div id="dash-payment-breakdown" class="segmented-breakdown"></div>
                 </div>
 
                 <div class="right-section">
@@ -795,39 +969,6 @@
     </main>
   </div>
 
-  <!-- MODAL: CONFIGURACIÓN GOOGLE SHEETS (oculto, disponible al conectar en Git) -->
-  <div id="config-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="card-header">
-        <h3>Conectar con Google Sheets</h3>
-        <button class="btn btn-outline btn-icon" id="btn-close-config" aria-label="Cerrar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
-      </div>
-      <p class="muted mb-12">
-        Pega la URL de tu aplicación web de <strong>Google Apps Script</strong> y el PIN que configuraste en <code>Code.gs</code>.
-        Si lo dejas vacío, el ERP funciona en <strong>Modo demo local</strong>.
-      </p>
-      <form id="form-config" class="stack-form">
-        <div class="form-group">
-          <label for="cfg-url">URL de Google Apps Script (termina en /exec)</label>
-          <input type="url" id="cfg-url" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
-        </div>
-        <div class="form-group">
-          <label for="cfg-pin">PIN de acceso</label>
-          <input type="password" id="cfg-pin" class="input" placeholder="Ej. 1234" />
-        </div>
-        <div class="form-row">
-          <button type="button" id="btn-use-demo" class="btn btn-outline">Usar modo demo</button>
-          <button type="submit" class="btn btn-primary">Probar y conectar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script src="./app.js?v=2"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
