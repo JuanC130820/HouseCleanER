@@ -8,72 +8,78 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="manifest" href="./manifest.json?v=7" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="manifest" href="./manifest.json?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
 </head>
 <body>
-  <!-- PORTADA: INICIO DE SESIÓN -->
+  <!-- PORTADA: INICIO DE SESIÓN (PANEL FIJO IZQUIERDO + PÓSTER 3D DERECHO) -->
   <div id="login-screen" class="login-screen">
-    <canvas id="ag-login-canvas" class="ag-canvas" aria-hidden="true"></canvas>
-    <div class="login-card">
-      <div class="login-header">
-        <div class="login-logo">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 14.5L10.5 4h5L9 14.5H4Z" fill="#ffffff" />
-            <path d="M9.5 20L16 9.5h5L14.5 20h-5Z" fill="#86efac" />
-          </svg>
-        </div>
-        <h1>HouseClean ERP</h1>
-        <p class="muted">Sistema de gestión comercial · Acceso autorizado</p>
-      </div>
-
-      <form id="form-login" class="stack-form" autocomplete="on">
-        <div class="form-group">
-          <label for="login-user">Usuario</label>
-          <input
-            type="text"
-            id="login-user"
-            class="input"
-            placeholder="Ingresa tu usuario"
-            autocomplete="username"
-            required
-          />
+    <aside class="login-card" id="login-card">
+      <div class="login-card-inner">
+        <div class="login-header">
+          <div class="login-brand-hero">
+            <img src="./assets/hc-perched.gif" alt="Mascota House Clean" class="login-perched-gif" draggable="false" />
+            <h1 class="login-brand-title">House Clean</h1>
+          </div>
+          <p class="muted">ERP</p>
         </div>
 
-        <div class="form-group">
-          <label for="login-pass">Contraseña</label>
-          <div class="password-wrap">
+        <form id="form-login" class="stack-form" autocomplete="on">
+          <div class="form-group">
+            <label for="login-user">Usuario</label>
             <input
-              type="password"
-              id="login-pass"
+              type="text"
+              id="login-user"
               class="input"
-              placeholder="Ingresa tu contraseña"
-              autocomplete="current-password"
+              placeholder="Ingresa tu usuario"
+              autocomplete="username"
               required
             />
-            <button type="button" id="btn-toggle-pass" class="pass-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </button>
           </div>
+
+          <div class="form-group">
+            <label for="login-pass">Contraseña</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="login-pass"
+                class="input"
+                placeholder="Ingresa tu contraseña"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" id="btn-toggle-pass" class="pass-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="login-remember" />
+            <span>Mantener sesión iniciada en este equipo</span>
+          </label>
+
+          <div id="login-error" class="login-error hidden" role="alert">
+            Usuario o contraseña incorrectos.
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full login-submit">Iniciar sesión</button>
+        </form>
+
+        <div class="login-footer">
+          <span>HouseClean · Panel privado de administración</span>
         </div>
+      </div>
+    </aside>
 
-        <label class="checkbox-row">
-          <input type="checkbox" id="login-remember" />
-          <span>Mantener sesión iniciada en este equipo</span>
-        </label>
-
-        <div id="login-error" class="login-error hidden" role="alert">
-          Usuario o contraseña incorrectos.
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-full login-submit">Iniciar sesión</button>
-      </form>
-
-      <div class="login-footer">
-        <span>HouseClean · Panel privado de administración</span>
+    <div class="login-poster-stage" id="login-poster-stage">
+      <canvas id="ag-login-canvas" class="ag-canvas" aria-hidden="true"></canvas>
+      <div class="login-poster-card" id="login-poster-card">
+        <img src="./assets/login-poster.jpg" alt="House Clean ERP" class="login-poster-img" draggable="false" />
+        <div class="poster-glare" id="poster-glare" aria-hidden="true"></div>
       </div>
     </div>
   </div>
@@ -86,11 +92,8 @@
     <aside class="mobile-drawer" id="sidebar" aria-label="Menú móvil">
       <div class="drawer-head">
         <div class="brand-lockup">
-          <span class="brand-mark">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 14.5L10.5 4h5L9 14.5H4Z" fill="#ffffff" />
-              <path d="M9.5 20L16 9.5h5L14.5 20h-5Z" fill="#86efac" />
-            </svg>
+          <span class="brand-mark brand-mark-mascot">
+            <img src="./assets/hc-wave.png" alt="HouseClean" class="brand-mascot-img" draggable="false" />
           </span>
           <span class="brand-name">HouseClean</span>
         </div>
@@ -174,11 +177,8 @@
                 <line x1="4" x2="20" y1="18" y2="18" />
               </svg>
             </button>
-            <span class="brand-mark">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4 14.5L10.5 4h5L9 14.5H4Z" fill="#ffffff" />
-                <path d="M9.5 20L16 9.5h5L14.5 20h-5Z" fill="#86efac" />
-              </svg>
+            <span class="brand-mark brand-mark-mascot">
+              <img src="./assets/hc-wave.png" alt="HouseClean" class="brand-mascot-img" draggable="false" />
             </span>
             <span class="brand-name">HouseClean</span>
           </div>
@@ -255,10 +255,15 @@
 
         <!-- Fila 2: Saludo / Título de módulo y acciones rápidas -->
         <div class="hero-greeting-bar">
-          <div class="hero-heading">
-            <span id="hero-eyebrow" class="hero-eyebrow">HouseClean ERP</span>
-            <h2 id="view-title">Módulo de Ventas</h2>
-            <p id="view-subtitle" class="hero-subtitle">Punto de venta con descuento automático de inventario e ingreso a caja</p>
+          <div class="hero-heading-wrap">
+            <button type="button" id="hero-mascot-btn" class="hero-mascot-btn" title="Mascota HouseClean (clic para celebrar)" aria-label="Mascota HouseClean">
+              <img id="hero-mascot-img" src="./assets/hc-wave.gif" alt="Mascota HouseClean" class="hero-mascot-gif" draggable="false" />
+            </button>
+            <div class="hero-heading">
+              <span id="hero-eyebrow" class="hero-eyebrow">HouseClean ERP</span>
+              <h2 id="view-title">Módulo de Ventas</h2>
+              <p id="view-subtitle" class="hero-subtitle">Punto de venta con descuento automático de inventario e ingreso a caja</p>
+            </div>
           </div>
           <div class="hero-actions">
             <button class="btn-hero-glass" onclick="switchView('dashboard')">
@@ -282,70 +287,102 @@
     <!-- CONTENIDO PRINCIPAL SUPERPUESTO AL BANNER -->
     <main class="main-canvas">
       <div id="toast" class="toast hidden"></div>
+      <div id="celebrate-toast" class="celebrate-toast hidden" role="status" aria-live="polite">
+        <img src="./assets/hc-celebrate.gif" alt="Celebración HouseClean" class="celebrate-gif" draggable="false" />
+        <div class="celebrate-text">
+          <strong id="celebrate-title">Venta confirmada</strong>
+          <span id="celebrate-sub">Stock actualizado en 001.Inventario</span>
+        </div>
+      </div>
 
       <!-- 1. VIEW: MÓDULO DE VENTAS (POS) -->
       <section id="view-pos" class="view active">
         <div class="pos-grid">
-          <div class="card card-elevated">
-            <div class="card-header">
-              <h3>Catálogo rápido</h3>
-              <div class="card-header-input">
-                <input type="text" id="pos-search" class="input" placeholder="Buscar producto o SKU..." />
+          <!-- Columna izquierda: Catálogo buscable + Historial -->
+          <div class="pos-left">
+            <div class="card card-elevated">
+              <div class="card-header">
+                <div>
+                  <h3>Catálogo rápido</h3>
+                  <span class="muted">Ordenado por más vendidos</span>
+                </div>
+                <div class="card-header-input">
+                  <input type="text" id="pos-search" class="input" placeholder="Buscar producto, presentación o SKU..." />
+                </div>
+              </div>
+              <div id="pos-category-bar" class="pos-cat-bar" role="group" aria-label="Filtrar por agrupador"></div>
+              <div id="pos-products" class="pos-products-grid"></div>
+            </div>
+
+            <div class="card mt-18">
+              <div class="card-header"><h3>Historial de ventas</h3></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Pago</th><th>Estado</th><th>Total</th></tr>
+                  </thead>
+                  <tbody id="sales-history-body"></tbody>
+                </table>
               </div>
             </div>
-            <div id="pos-products" class="pos-products-grid"></div>
           </div>
 
-          <div class="card card-elevated pos-cart">
-            <div class="card-header">
-              <h3>Carrito de venta</h3>
+          <!-- Columna derecha fija: Carrito a pantalla completa -->
+          <aside class="card card-elevated pos-cart" id="pos-cart-panel" aria-label="Carrito de venta">
+            <div class="card-header pos-cart-head">
+              <div class="pos-cart-title-wrap">
+                <span class="pos-cart-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
+                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                  </svg>
+                </span>
+                <h3>Carrito de venta</h3>
+                <span id="pos-cart-count" class="badge badge-ok">0 uds</span>
+              </div>
               <button class="btn btn-sm btn-outline" id="btn-clear-cart">Limpiar</button>
             </div>
 
-            <div class="form-group">
-              <label for="pos-customer">Cliente</label>
-              <select id="pos-customer" class="input"></select>
-            </div>
-
-            <div class="form-row">
+            <div class="pos-cart-meta">
               <div class="form-group">
-                <label for="pos-payment">Método de pago</label>
-                <select id="pos-payment" class="input">
-                  <option value="EFECTIVO">Efectivo</option>
-                  <option value="NEQUI">Nequi</option>
-                  <option value="DAVIPLATA">Daviplata</option>
-                  <option value="TRANSFERENCIA">Transferencia</option>
-                  <option value="TARJETA">Tarjeta</option>
-                  <option value="CREDITO">Crédito / Fiado</option>
-                </select>
+                <label for="pos-customer">Cliente</label>
+                <select id="pos-customer" class="input"></select>
               </div>
-              <div class="form-group">
-                <label for="pos-discount">Descuento ($)</label>
-                <input type="number" id="pos-discount" class="input" value="0" min="0" step="500" />
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pos-payment">Método de pago</label>
+                  <select id="pos-payment" class="input">
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="NEQUI">Nequi</option>
+                    <option value="DAVIPLATA">Daviplata</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="TARJETA">Tarjeta</option>
+                    <option value="CREDITO">Crédito / Fiado</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pos-discount">Descuento ($)</label>
+                  <input type="number" id="pos-discount" class="input" value="0" min="0" step="500" />
+                </div>
               </div>
             </div>
 
             <div id="pos-cart-items" class="cart-list"></div>
 
             <div class="cart-summary">
+              <div class="summary-row"><span>Artículos</span><strong id="pos-items-summary">0 productos</strong></div>
               <div class="summary-row"><span>Subtotal</span><strong id="pos-subtotal">$0</strong></div>
               <div class="summary-row total"><span>Total a cobrar</span><strong id="pos-total">$0</strong></div>
-              <button id="btn-complete-sale" class="btn btn-primary btn-full">Confirmar venta</button>
+              <button id="btn-complete-sale" class="btn btn-primary btn-full pos-checkout-btn">Confirmar venta</button>
             </div>
-          </div>
+          </aside>
         </div>
 
-        <div class="card mt-18">
-          <div class="card-header"><h3>Historial de ventas</h3></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Pago</th><th>Estado</th><th>Total</th></tr>
-              </thead>
-              <tbody id="sales-history-body"></tbody>
-            </table>
-          </div>
-        </div>
+        <button type="button" id="mobile-cart-bar" class="mobile-cart-bar hidden" onclick="scrollToCart()">
+          <span id="mobile-cart-bar-text">Ver carrito (0 uds)</span>
+          <strong id="mobile-cart-bar-total">$0</strong>
+        </button>
       </section>
 
       <!-- 2. VIEW: INVENTARIO -->
@@ -969,6 +1006,6 @@
     </main>
   </div>
 
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=15"></script>
 </body>
 </html>

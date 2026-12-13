@@ -84,11 +84,30 @@ window.openQuickCashTab = () => {
 
 const state = {
   currentView: "pos",
+  posCategory: "ALL",
   products: [],
   customers: [],
   suppliers: [],
   cart: [],
 };
+
+// Contador persistente de unidades vendidas por SKU para ordenar por más vendidos
+const SOLD_COUNTS_KEY = "houseclean_erp_sold_counts";
+function getSoldCounts() {
+  try { return JSON.parse(localStorage.getItem(SOLD_COUNTS_KEY) || "{}"); } catch { return {}; }
+}
+function recordSoldItems(items) {
+  const counts = getSoldCounts();
+  (items || []).forEach((it) => {
+    const key = String(it.sku || it.product_id || "").trim();
+    if (!key) return;
+    counts[key] = (Number(counts[key]) || 0) + Number(it.quantity || 0);
+  });
+  localStorage.setItem(SOLD_COUNTS_KEY, JSON.stringify(counts));
+}
+function getProductSoldCount(prod, counts) {
+  return Number(counts[String(prod.sku || "").trim()] || counts[String(prod.id || "")] || 0);
+}
 
 const VIEW_META = {
   pos: ["Módulo de Ventas", "Punto de venta con descuento automático de inventario e ingreso a caja"],
@@ -121,6 +140,31 @@ function showToast(msg, type = "success") {
   el.textContent = msg;
   el.className = `toast ${type}`;
   setTimeout(() => el.classList.add("hidden"), 3400);
+}
+
+let celebrateTimer = null;
+function showCelebrateToast(title, subtitle) {
+  const box = document.getElementById("celebrate-toast");
+  if (!box) return showToast(`${title} · ${subtitle}`);
+  const tEl = document.getElementById("celebrate-title");
+  const sEl = document.getElementById("celebrate-sub");
+  if (tEl) tEl.textContent = title;
+  if (sEl) sEl.textContent = subtitle;
+  box.classList.remove("hidden");
+  clearTimeout(celebrateTimer);
+  celebrateTimer = setTimeout(() => box.classList.add("hidden"), 4200);
+  triggerHeroMascotCelebrate();
+}
+
+let heroMascotTimer = null;
+function triggerHeroMascotCelebrate() {
+  const img = document.getElementById("hero-mascot-img");
+  if (!img) return;
+  img.src = "./assets/hc-celebrate.gif";
+  clearTimeout(heroMascotTimer);
+  heroMascotTimer = setTimeout(() => {
+    img.src = "./assets/hc-wave.gif";
+  }, 2400);
 }
 
 // ============================================================================
@@ -331,6 +375,7 @@ async function apiPost(action, payload) {
           created_at: now,
         });
       }
+      recordSoldItems(sheetRes.updated_items || []);
       saveDemoDB(db);
       return { ok: true, receipt_number: receipt, total: sheetRes.total };
     }
@@ -462,6 +507,7 @@ async function apiPost(action, payload) {
     if (status === "PAGADA" && total > 0) {
       db.cash.push({ id: db.cash.length + 1, movement_type: "INGRESO", category: "VENTA", amount: total, payment_method: payload.payment_method, reference: receipt, description: `Venta ${receipt}`, created_at: now });
     }
+    recordSoldItems(items.map((x) => ({ sku: x.prod.sku, product_id: x.prod.id, quantity: x.quantity })));
     saveDemoDB(db);
     return { ok: true, receipt_number: receipt, total };
   }
@@ -504,6 +550,7 @@ async function refreshView(view = state.currentView) {
   try {
     if (view === "pos") {
       await Promise.all([loadProducts(), loadCustomers(), loadSalesHistory()]);
+      renderPosCategories();
       renderPosProducts();
       renderCart();
     }
@@ -993,7 +1040,7 @@ function renderRightPanel() {
         </div>
         <span class="badge badge-low">${p.stock} ${p.unit}</span>
       </div>`).join("")
-    : `<p class="muted">Todo el inventario está por encima del mínimo.</p>`;
+    : `<div class="stock-ok-mascot"><img src="./assets/hc-celebrate.gif" alt="Todo al día" /><span class="muted">Todo el inventario está por encima del mínimo.</span></div>`;
 
   // Subpanel Caja
   const c = dashState.cash;
@@ -1138,25 +1185,90 @@ window.saveProductPrice = async (id) => {
 };
 
 // ---------- POS ----------
+function renderPosCategories() {
+  const bar = document.getElementById("pos-category-bar");
+  if (!bar) return;
+
+  const countsByCat = {};
+  state.products.forEach((p) => {
+    const cat = String(p.category || "General").trim() || "General";
+    countsByCat[cat] = (countsByCat[cat] || 0) + 1;
+  });
+
+  const cats = Object.keys(countsByCat).sort((a, b) => a.localeCompare(b, "es"));
+  if (state.posCategory !== "ALL" && !cats.includes(state.posCategory)) {
+    state.posCategory = "ALL";
+  }
+
+  const buttons = [
+    `<button type="button" class="pos-cat-btn ${state.posCategory === "ALL" ? "active" : ""}" onclick="selectPosCategory('ALL')">Todos <span class="pos-cat-count">${state.products.length}</span></button>`,
+    ...cats.map((cat) => {
+      const safe = cat.replace(/'/g, "\\'");
+      return `<button type="button" class="pos-cat-btn ${state.posCategory === cat ? "active" : ""}" onclick="selectPosCategory('${safe}')">${cat} <span class="pos-cat-count">${countsByCat[cat]}</span></button>`;
+    }),
+  ];
+  bar.innerHTML = buttons.join("");
+}
+
+window.selectPosCategory = (cat) => {
+  state.posCategory = cat;
+  renderPosCategories();
+  renderPosProducts();
+};
+
 function renderPosProducts() {
-  const term = (document.getElementById("pos-search").value || "").toLowerCase();
-  const filtered = state.products.filter(
-    (p) =>
-      p.name.toLowerCase().includes(term) ||
-      p.sku.toLowerCase().includes(term) ||
-      (p.unit || "").toLowerCase().includes(term)
-  );
-  document.getElementById("pos-products").innerHTML = filtered.map((p) => `
+  const term = (document.getElementById("pos-search").value || "").toLowerCase().trim();
+  const soldCounts = getSoldCounts();
+
+  const filtered = state.products
+    .filter((p) => {
+      const cat = String(p.category || "General").trim() || "General";
+      const matchCat = state.posCategory === "ALL" || cat === state.posCategory;
+      const matchText =
+        !term ||
+        p.name.toLowerCase().includes(term) ||
+        p.sku.toLowerCase().includes(term) ||
+        (p.unit || "").toLowerCase().includes(term) ||
+        cat.toLowerCase().includes(term);
+      return matchCat && matchText;
+    })
+    .sort((a, b) => {
+      const aHasStock = Number(a.stock) > 0 ? 1 : 0;
+      const bHasStock = Number(b.stock) > 0 ? 1 : 0;
+      if (bHasStock !== aHasStock) return bHasStock - aHasStock;
+      const soldDiff = getProductSoldCount(b, soldCounts) - getProductSoldCount(a, soldCounts);
+      if (soldDiff !== 0) return soldDiff;
+      return String(a.sku || "").localeCompare(String(b.sku || ""), "es", { numeric: true });
+    });
+
+  const container = document.getElementById("pos-products");
+  if (!filtered.length) {
+    container.innerHTML = `<p class="muted">No hay productos en este agrupador o búsqueda.</p>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((p) => {
+    const sold = getProductSoldCount(p, soldCounts);
+    const soldHtml = sold > 0 ? `<span class="pos-item-dot">·</span><span class="pos-item-sold">${sold} vend.</span>` : "";
+    const displayName = (p.name || "").trim() || "(Sin nombre)";
+    return `
     <button type="button" class="pos-item-card ${Number(p.stock) <= 0 ? "out" : ""}" onclick="addToCart(${p.id})" ${Number(p.stock) <= 0 ? "disabled" : ""}>
-      <div class="pos-item-head">
-        <span class="pos-item-sku">${p.sku}</span>
-        <span class="pos-item-unit">${p.unit}</span>
+      <div class="pos-item-left">
+        <div class="pos-item-title-row">
+          <span class="pos-item-name">${displayName}</span>
+          <span class="pos-item-unit">${p.unit}</span>
+        </div>
+        <div class="pos-item-meta">
+          <span class="pos-item-sku">${p.sku}</span>
+          <span class="pos-item-dot">·</span>
+          <span class="pos-item-stock">Stock: ${p.stock}</span>
+          ${soldHtml}
+        </div>
       </div>
-      <span class="pos-item-name">${p.name}</span>
       <span class="pos-item-price">${fmtCOP(p.sale_price)}</span>
-      <span class="pos-item-stock">Stock: ${p.stock}</span>
     </button>
-  `).join("");
+  `;
+  }).join("");
 }
 
 window.addToCart = (id) => {
@@ -1177,6 +1289,12 @@ window.addToCart = (id) => {
     });
   }
   renderCart();
+  const countBadge = document.getElementById("pos-cart-count");
+  if (countBadge) {
+    countBadge.classList.remove("cart-bump");
+    void countBadge.offsetWidth;
+    countBadge.classList.add("cart-bump");
+  }
 };
 
 window.changeCartQty = (id, delta) => {
@@ -1187,17 +1305,106 @@ window.changeCartQty = (id, delta) => {
   else if (next <= state.cart[idx].max) state.cart[idx].quantity = next;
   else showToast("Supera el stock disponible", "error");
   renderCart();
+  const countBadge = document.getElementById("pos-cart-count");
+  if (countBadge) {
+    countBadge.classList.remove("cart-bump");
+    void countBadge.offsetWidth;
+    countBadge.classList.add("cart-bump");
+  }
+};
+
+window.setCartQty = (id, rawVal) => {
+  const idx = state.cart.findIndex((c) => c.product_id === id);
+  if (idx === -1) return;
+  const qty = Math.floor(Number(rawVal));
+  if (!qty || qty <= 0) {
+    state.cart.splice(idx, 1);
+  } else if (qty > state.cart[idx].max) {
+    state.cart[idx].quantity = state.cart[idx].max;
+    showToast(`Stock máximo disponible: ${state.cart[idx].max}`, "error");
+  } else {
+    state.cart[idx].quantity = qty;
+  }
+  renderCart();
+  const countBadge = document.getElementById("pos-cart-count");
+  if (countBadge) {
+    countBadge.classList.remove("cart-bump");
+    void countBadge.offsetWidth;
+    countBadge.classList.add("cart-bump");
+  }
+};
+
+window.removeCartItem = (id) => {
+  state.cart = state.cart.filter((c) => c.product_id !== id);
+  renderCart();
+  const countBadge = document.getElementById("pos-cart-count");
+  if (countBadge) {
+    countBadge.classList.remove("cart-bump");
+    void countBadge.offsetWidth;
+    countBadge.classList.add("cart-bump");
+  }
+};
+
+window.scrollToCart = () => {
+  document.getElementById("pos-cart-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
 function renderCart() {
   const list = document.getElementById("pos-cart-items");
+  const totalUnits = state.cart.reduce((a, c) => a + c.quantity, 0);
+  const countBadge = document.getElementById("pos-cart-count");
+  if (countBadge) countBadge.textContent = `${totalUnits} ${totalUnits === 1 ? "ud" : "uds"}`;
+
+  const itemsSummary = document.getElementById("pos-items-summary");
+  if (itemsSummary) {
+    itemsSummary.textContent = `${state.cart.length} ${state.cart.length === 1 ? "producto" : "productos"} · ${totalUnits} uds`;
+  }
+
   list.innerHTML = state.cart.length
-    ? state.cart.map((c) => `<div class="cart-row"><div><strong>${c.name}</strong><div class="muted">${fmtCOP(c.unit_price)} c/u</div></div><div class="cart-qty"><button type="button" onclick="changeCartQty(${c.product_id}, -1)">-</button><strong>${c.quantity}</strong><button type="button" onclick="changeCartQty(${c.product_id}, 1)">+</button></div></div>`).join("")
-    : `<p class="muted">Selecciona productos para agregarlos a la venta.</p>`;
+    ? state.cart
+        .map(
+          (c) => `<div class="cart-row">
+            <div class="cart-row-info">
+              <span class="cart-row-name">${c.name}</span>
+              <div class="cart-row-sub">
+                <span>${fmtCOP(c.unit_price)} c/u</span>
+                <span>·</span>
+                <span class="cart-row-line-total">${fmtCOP(c.unit_price * c.quantity)}</span>
+              </div>
+            </div>
+            <div class="cart-qty">
+              <button type="button" onclick="changeCartQty(${c.product_id}, -1)" aria-label="Restar">-</button>
+              <input type="number" class="cart-qty-input" min="1" max="${c.max}" value="${c.quantity}" onchange="setCartQty(${c.product_id}, this.value)" aria-label="Cantidad" />
+              <button type="button" onclick="changeCartQty(${c.product_id}, 1)" aria-label="Sumar">+</button>
+              <button type="button" class="cart-remove-btn" onclick="removeCartItem(${c.product_id})" aria-label="Quitar" title="Quitar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>`
+        )
+        .join("")
+    : `<div class="cart-empty">
+        <img src="./assets/hc-cart.gif" alt="Mascota HouseClean señalando el catálogo" class="cart-empty-mascot" draggable="false" />
+        <span>Selecciona productos del catálogo para llenar el carrito.</span>
+      </div>`;
+
   const subtotal = state.cart.reduce((a, c) => a + c.unit_price * c.quantity, 0);
   const discount = Number(document.getElementById("pos-discount").value || 0);
+  const total = Math.max(0, subtotal - discount);
   document.getElementById("pos-subtotal").textContent = fmtCOP(subtotal);
-  document.getElementById("pos-total").textContent = fmtCOP(Math.max(0, subtotal - discount));
+  document.getElementById("pos-total").textContent = fmtCOP(total);
+
+  // Barra flotante móvil de acceso rápido al carrito
+  const mobileBar = document.getElementById("mobile-cart-bar");
+  if (mobileBar) {
+    mobileBar.classList.toggle("hidden", state.cart.length === 0);
+    const barTxt = document.getElementById("mobile-cart-bar-text");
+    const barTot = document.getElementById("mobile-cart-bar-total");
+    if (barTxt) barTxt.textContent = `Ver carrito (${totalUnits} ${totalUnits === 1 ? "ud" : "uds"})`;
+    if (barTot) barTot.textContent = fmtCOP(total);
+  }
 }
 
 async function loadSalesHistory() {
@@ -1279,7 +1486,13 @@ document.getElementById("btn-close-mobile-menu")?.addEventListener("click", clos
 mobileBackdrop?.addEventListener("click", closeMobileMenu);
 
 document.querySelectorAll(".nav-btn[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
-document.getElementById("btn-refresh").addEventListener("click", () => refreshView());
+document.getElementById("btn-refresh").addEventListener("click", () => {
+  triggerHeroMascotCelebrate();
+  refreshView();
+});
+document.getElementById("hero-mascot-btn")?.addEventListener("click", () => {
+  showCelebrateToast("¡HouseClean ERP listo!", "Inventario sincronizado en vivo con 001.Inventario");
+});
 document.getElementById("pos-search").addEventListener("input", renderPosProducts);
 document.getElementById("pos-discount").addEventListener("input", renderCart);
 document.getElementById("inv-search").addEventListener("input", renderInventory);
@@ -1370,8 +1583,8 @@ document.getElementById("btn-complete-sale").addEventListener("click", async () 
     });
     state.cart = [];
     document.getElementById("pos-discount").value = 0;
-    const syncedTxt = isLiveMode() ? " · Stock descontado en 001.Inventario" : "";
-    showToast(`Venta ${res.receipt_number} registrada (${fmtCOP(res.total)})${syncedTxt}`);
+    const syncedTxt = isLiveMode() ? "Stock descontado en 001.Inventario" : "Venta guardada en local";
+    showCelebrateToast(`Venta ${res.receipt_number} · ${fmtCOP(res.total)}`, syncedTxt);
     await refreshView("pos");
   } catch (err) {
     showToast(err.message, "error");
@@ -1501,7 +1714,7 @@ document.querySelectorAll('[data-action="logout"]').forEach((btn) => {
 });
 
 // ============================================================================
-// EFECTO ANTIGRAVITY: CAMPO DE PUNTOS INTERACTIVOS CON EL CURSOR
+// EFECTO ANTIGRAVITY: PUNTOS QUE SOLO APARECEN AL PASAR EL CURSOR (TRAIL)
 // ============================================================================
 function createAntigravityField(canvasId, options) {
   const canvas = document.getElementById(canvasId);
@@ -1509,20 +1722,19 @@ function createAntigravityField(canvasId, options) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  const spacing = options.spacing || 28;
-  const radius = options.radius || 140;
-  const force = options.force || 18;
-  const baseSize = options.baseSize || 1.35;
-  const maxSize = options.maxSize || 2.9;
+  const spacing = options.spacing || 26;
+  const radius = options.radius || 155;
+  const force = options.force || 22;
+  const minSize = options.minSize || 0.7;
+  const maxSize = options.maxSize || 3.0;
   const baseColor = options.baseColor || [167, 243, 208];
   const activeColor = options.activeColor || [74, 222, 128];
-  const baseAlpha = options.baseAlpha || 0.22;
-  const activeAlpha = options.activeAlpha || 0.9;
+  const activeAlpha = options.activeAlpha || 0.92;
 
   let width = 0;
   let height = 0;
   let dots = [];
-  const pointer = { x: -9999, y: -9999, active: false };
+  const pointer = { x: -9999, y: -9999, active: false, lastMove: 0 };
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function resize() {
@@ -1545,7 +1757,7 @@ function createAntigravityField(canvasId, options) {
       for (let c = 0; c < cols; c++) {
         const ox = offsetX + c * spacing;
         const oy = offsetY + r * spacing;
-        dots.push({ ox, oy, x: ox, y: oy, vx: 0, vy: 0, phase: (c * 0.35 + r * 0.5) });
+        dots.push({ ox, oy, x: ox, y: oy, vx: 0, vy: 0, glow: 0 });
       }
     }
   }
@@ -1555,7 +1767,12 @@ function createAntigravityField(canvasId, options) {
     if (!rect.width || !rect.height) return;
     pointer.x = clientX - rect.left;
     pointer.y = clientY - rect.top;
-    pointer.active = pointer.x >= -radius && pointer.x <= rect.width + radius && pointer.y >= -radius && pointer.y <= rect.height + radius;
+    pointer.lastMove = performance.now();
+    pointer.active =
+      pointer.x >= -radius &&
+      pointer.x <= rect.width + radius &&
+      pointer.y >= -radius &&
+      pointer.y <= rect.height + radius;
   }
 
   window.addEventListener("mousemove", (e) => updatePointer(e.clientX, e.clientY), { passive: true });
@@ -1566,50 +1783,59 @@ function createAntigravityField(canvasId, options) {
   window.addEventListener("touchend", () => { pointer.active = false; });
   window.addEventListener("resize", resize, { passive: true });
 
-  let t = 0;
   function step() {
     if (canvas.getClientRects().length > 0 && width > 0 && height > 0) {
       ctx.clearRect(0, 0, width, height);
-      t += 0.015;
+      const recentlyMoved = pointer.active && performance.now() - pointer.lastMove < 1400;
 
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
+        let targetX = d.ox;
+        let targetY = d.oy;
         let influence = 0;
 
-        if (!reducedMotion) {
-          // Respiración orgánica muy sutil
-          const driftX = Math.sin(t + d.phase) * 0.9;
-          const driftY = Math.cos(t * 0.9 + d.phase) * 0.9;
-          let targetX = d.ox + driftX;
-          let targetY = d.oy + driftY;
-
-          if (pointer.active) {
-            const dx = d.ox - pointer.x;
-            const dy = d.oy - pointer.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist < radius && dist > 0.001) {
-              influence = 1 - dist / radius;
-              const smooth = influence * influence;
-              const push = smooth * force;
-              // Repulsión suave con ligero giro antigravedad
-              const nx = dx / dist;
-              const ny = dy / dist;
-              targetX += nx * push - ny * push * 0.22;
-              targetY += ny * push + nx * push * 0.22;
-            }
+        if (!reducedMotion && recentlyMoved) {
+          const dx = d.ox - pointer.x;
+          const dy = d.oy - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < radius && dist > 0.001) {
+            influence = 1 - dist / radius;
+            const smooth = influence * influence;
+            const push = smooth * force;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            targetX += nx * push - ny * push * 0.25;
+            targetY += ny * push + nx * push * 0.25;
           }
-
-          d.vx = (d.vx + (targetX - d.x) * 0.12) * 0.78;
-          d.vy = (d.vy + (targetY - d.y) * 0.12) * 0.78;
-          d.x += d.vx;
-          d.y += d.vy;
         }
 
-        const rCol = Math.round(baseColor[0] + (activeColor[0] - baseColor[0]) * influence);
-        const gCol = Math.round(baseColor[1] + (activeColor[1] - baseColor[1]) * influence);
-        const bCol = Math.round(baseColor[2] + (activeColor[2] - baseColor[2]) * influence);
-        const alpha = baseAlpha + (activeAlpha - baseAlpha) * influence;
-        const size = baseSize + (maxSize - baseSize) * influence;
+        // Glow solo aparece donde pasa el cursor y se desvanece suavemente al alejarse
+        if (influence > d.glow) {
+          d.glow += (influence - d.glow) * 0.35;
+        } else {
+          d.glow *= 0.90;
+        }
+
+        if (d.glow < 0.015 && Math.abs(d.x - d.ox) < 0.15 && Math.abs(d.y - d.oy) < 0.15) {
+          d.glow = 0;
+          d.x = d.ox;
+          d.y = d.oy;
+          d.vx = 0;
+          d.vy = 0;
+          continue; // Invisible cuando el cursor no está pasando por aquí
+        }
+
+        d.vx = (d.vx + (targetX - d.x) * 0.14) * 0.78;
+        d.vy = (d.vy + (targetY - d.y) * 0.14) * 0.78;
+        d.x += d.vx;
+        d.y += d.vy;
+
+        const g = Math.min(1, d.glow);
+        const rCol = Math.round(baseColor[0] + (activeColor[0] - baseColor[0]) * g);
+        const gCol = Math.round(baseColor[1] + (activeColor[1] - baseColor[1]) * g);
+        const bCol = Math.round(baseColor[2] + (activeColor[2] - baseColor[2]) * g);
+        const alpha = activeAlpha * g;
+        const size = minSize + (maxSize - minSize) * g;
 
         ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
@@ -1627,37 +1853,34 @@ function createAntigravityField(canvasId, options) {
 
 const agFields = [
   createAntigravityField("ag-login-canvas", {
-    spacing: 30,
-    radius: 165,
-    force: 24,
-    baseSize: 1.35,
-    maxSize: 3.1,
-    baseColor: [134, 239, 172],
-    activeColor: [74, 222, 128],
-    baseAlpha: 0.22,
-    activeAlpha: 0.95,
+    spacing: 26,
+    radius: 175,
+    force: 26,
+    minSize: 0.8,
+    maxSize: 3.3,
+    baseColor: [244, 245, 240],
+    activeColor: [255, 255, 255],
+    activeAlpha: 0.92,
   }),
   createAntigravityField("ag-hero-canvas", {
-    spacing: 26,
-    radius: 145,
-    force: 20,
-    baseSize: 1.25,
-    maxSize: 2.7,
+    spacing: 24,
+    radius: 155,
+    force: 22,
+    minSize: 0.7,
+    maxSize: 2.9,
     baseColor: [167, 243, 208],
     activeColor: [255, 255, 255],
-    baseAlpha: 0.24,
-    activeAlpha: 0.9,
+    activeAlpha: 0.92,
   }),
   createAntigravityField("ag-page-canvas", {
-    spacing: 30,
-    radius: 140,
-    force: 18,
-    baseSize: 1.25,
-    maxSize: 2.6,
+    spacing: 26,
+    radius: 150,
+    force: 20,
+    minSize: 0.7,
+    maxSize: 2.8,
     baseColor: [14, 74, 61],
     activeColor: [31, 130, 108],
-    baseAlpha: 0.14,
-    activeAlpha: 0.65,
+    activeAlpha: 0.72,
   }),
 ];
 
@@ -1666,6 +1889,85 @@ function resizeAgFields() {
     agFields.forEach((f) => f && f.resize());
   }
 }
+
+// ============================================================================
+// INTERACCIÓN 3D EN PORTADA (IMAGEN + TARJETA) Y MICRO-INTERACCIONES DEL ERP
+// ============================================================================
+function initInteractiveMotion() {
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion) return;
+
+  const loginScreen = document.getElementById("login-screen");
+  const posterCard = document.getElementById("login-poster-card");
+  const posterGlare = document.getElementById("poster-glare");
+
+  const posterState = { tx: 0, ty: 0, rx: 0, ry: 0, cx: 0, cy: 0, crx: 0, cry: 0 };
+
+  if (loginScreen && posterCard) {
+    loginScreen.addEventListener("mousemove", (e) => {
+      const sw = window.innerWidth || 1;
+      const sh = window.innerHeight || 1;
+      const nx = (e.clientX / sw - 0.5) * 2;
+      const ny = (e.clientY / sh - 0.5) * 2;
+
+      posterState.tx = nx * 14;
+      posterState.ty = ny * 10;
+      posterState.ry = nx * 11;
+      posterState.rx = -ny * 9;
+
+      const pRect = posterCard.getBoundingClientRect();
+      if (posterGlare && pRect.width > 0) {
+        const gx = ((e.clientX - pRect.left) / pRect.width) * 100;
+        const gy = ((e.clientY - pRect.top) / pRect.height) * 100;
+        posterGlare.style.setProperty("--gx", `${gx.toFixed(1)}%`);
+        posterGlare.style.setProperty("--gy", `${gy.toFixed(1)}%`);
+      }
+    }, { passive: true });
+
+    loginScreen.addEventListener("mouseleave", () => {
+      posterState.tx = 0; posterState.ty = 0; posterState.rx = 0; posterState.ry = 0;
+    });
+
+    function animateLoginMotion() {
+      if (loginScreen.getClientRects().length > 0) {
+        posterState.cx += (posterState.tx - posterState.cx) * 0.1;
+        posterState.cy += (posterState.ty - posterState.cy) * 0.1;
+        posterState.crx += (posterState.rx - posterState.crx) * 0.1;
+        posterState.cry += (posterState.ry - posterState.cry) * 0.1;
+        posterCard.style.transform = `translate3d(${posterState.cx.toFixed(2)}px, ${posterState.cy.toFixed(2)}px, 0) rotateX(${posterState.crx.toFixed(2)}deg) rotateY(${posterState.cry.toFixed(2)}deg)`;
+      }
+      requestAnimationFrame(animateLoginMotion);
+    }
+    requestAnimationFrame(animateLoginMotion);
+  }
+
+  // Halo de luz y micro-inclinación 3D al pasar el cursor sobre tarjetas KPI y productos del ERP
+  document.addEventListener("mousemove", (e) => {
+    const target = e.target.closest(".kpi-card, .pos-item-card");
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    target.style.setProperty("--mx", `${x.toFixed(0)}px`);
+    target.style.setProperty("--my", `${y.toFixed(0)}px`);
+
+    if (target.classList.contains("kpi-card")) {
+      const rx = ((y / rect.height) - 0.5) * -5;
+      const ry = ((x / rect.width) - 0.5) * 5;
+      target.style.transform = `perspective(700px) translateY(-3px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    }
+  }, { passive: true });
+
+  document.addEventListener("mouseout", (e) => {
+    const target = e.target.closest(".kpi-card");
+    if (!target) return;
+    if (!target.contains(e.relatedTarget)) {
+      target.style.transform = "";
+    }
+  }, { passive: true });
+}
+
+initInteractiveMotion();
 
 // Inicio: exige inicio de sesión antes de entrar al ERP
 if (isAuthenticated()) {
