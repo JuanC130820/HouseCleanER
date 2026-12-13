@@ -555,30 +555,35 @@ code {
 .top-nav .nav-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 11px;
+  gap: 7px;
+  padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.94);
   font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgba(4, 24, 19, 0.35);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .top-nav .nav-btn:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .top-nav .nav-btn.active {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.18);
-  font-weight: 600;
+  color: var(--emerald-950);
+  background: #ffffff;
+  border-color: #ffffff;
+  font-weight: 700;
+  text-shadow: none;
+  box-shadow: 0 4px 12px rgba(4, 24, 19, 0.22);
 }
 
 .top-user-area {
@@ -603,6 +608,33 @@ code {
 
 .icon-circle-btn:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+.icon-pill-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.icon-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.icon-pill-btn:active {
+  transform: scale(0.98);
 }
 
 .logout-circle:hover {
@@ -855,6 +887,23 @@ code {
   position: relative;
   z-index: 2;
   flex: 1;
+}
+
+/* En Módulo de Ventas: ocultar el banner de saludo y subir el contenido */
+.app-shell[data-view="pos"] .hero-header {
+  padding-bottom: 0;
+}
+
+.app-shell[data-view="pos"] .top-navbar {
+  border-bottom: none;
+}
+
+.app-shell[data-view="pos"] .hero-greeting-bar {
+  display: none;
+}
+
+.app-shell[data-view="pos"] .main-canvas {
+  margin-top: 18px;
 }
 
 .muted {
@@ -1131,6 +1180,80 @@ code {
   min-width: 0;
 }
 
+.pos-catalog-card {
+  min-height: calc(100vh - 108px);
+}
+
+.pos-catalog-head {
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.pos-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+}
+
+.pos-search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--emerald-700);
+  pointer-events: none;
+}
+
+.input.pos-search-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 40px 0 44px;
+  font-size: 14.5px;
+  font-weight: 500;
+  background: var(--emerald-50);
+  border: 2px solid #b7d5ca;
+  border-radius: 13px;
+  box-shadow: 0 2px 8px rgba(14, 74, 61, 0.06);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input.pos-search-input::placeholder {
+  color: #5b746d;
+  font-weight: 400;
+}
+
+.input.pos-search-input:hover {
+  border-color: var(--emerald-600);
+}
+
+.input.pos-search-input:focus {
+  background: #ffffff;
+  border-color: var(--emerald-800);
+  box-shadow: 0 0 0 4px rgba(14, 74, 61, 0.14);
+}
+
+.pos-search-clear {
+  position: absolute;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background: var(--emerald-100);
+  color: var(--emerald-900);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.pos-search-clear:hover {
+  background: var(--emerald-900);
+  color: #ffffff;
+}
+
 /* ============================================================================
    TABLES
    ============================================================================ */
@@ -1387,8 +1510,8 @@ tbody tr:last-child td {
 
 .pos-products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 6px;
   padding: 2px;
 }
 
@@ -1396,25 +1519,24 @@ tbody tr:last-child td {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 11px;
+  border-radius: 9px;
+  padding: 7px 9px;
   cursor: pointer;
   background: var(--surface);
   text-align: left;
   font-family: inherit;
   display: flex;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
-  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+  gap: 5px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
 }
 
 .pos-item-card:hover:not(.out) {
   border-color: var(--emerald-700);
   background: var(--emerald-50);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(14, 74, 61, 0.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(14, 74, 61, 0.09);
 }
 
 .pos-item-card.out {
@@ -1422,55 +1544,95 @@ tbody tr:last-child td {
   cursor: not-allowed;
 }
 
-.pos-item-left {
+.pos-item-top {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pos-item-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+  width: 100%;
 }
 
 .pos-item-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.25;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.pos-item-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
 }
 
 .pos-item-unit {
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   color: var(--emerald-900);
   background: var(--emerald-100);
-  padding: 1px 6px;
-  border-radius: 999px;
+  border: 1px solid #a7d7c5;
+  padding: 2px 8px;
+  border-radius: 7px;
   white-space: nowrap;
   flex-shrink: 0;
+  line-height: 1.15;
+}
+
+.pos-item-unit.unit-ml {
+  background: #e0f2fe;
+  color: #075985;
+  border-color: #7dd3fc;
+}
+
+.pos-item-unit.unit-1l {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.pos-item-unit.unit-2l {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.pos-item-unit.unit-3l {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fdba74;
+}
+
+.pos-item-unit.unit-gal {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #d8b4fe;
+}
+
+.pos-item-unit.unit-other {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
 }
 
 .pos-item-meta {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  min-width: 0;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
-.pos-item-sku { font-weight: 500; }
-.pos-item-dot { opacity: 0.55; }
-.pos-item-stock { font-weight: 500; }
+.pos-item-dot { opacity: 0.5; }
+.pos-item-stock { font-weight: 500; white-space: nowrap; }
 
 .pos-item-price {
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--emerald-900);
   white-space: nowrap;
@@ -1979,6 +2141,148 @@ tbody tr:last-child td {
   width: 100%;
   max-width: 460px;
   box-shadow: 0 18px 44px rgba(8, 51, 41, 0.22);
+}
+
+/* ---------- Botón de devolución y modal de corrección de venta ---------- */
+.pos-return-btn {
+  margin-top: 8px;
+  height: 38px;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--warn);
+  border-color: #f3d79b;
+  background: #fffbeb;
+}
+
+.pos-return-btn:hover {
+  background: var(--warn-bg);
+  border-color: #e5b85c;
+  color: #78350f;
+}
+
+.pos-editing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  border: 1px solid #f3d79b;
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.pos-editing-cancel {
+  border: none;
+  background: transparent;
+  color: var(--warn);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.return-modal-card {
+  max-width: 600px;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.return-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.return-modal-head h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.return-modal-head p {
+  font-size: 12.5px;
+}
+
+.return-sales-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+  max-height: 54vh;
+}
+
+.return-sale-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.return-sale-item.is-returned {
+  opacity: 0.65;
+}
+
+.return-sale-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.return-sale-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.return-sale-total {
+  font-size: 14.5px;
+  color: var(--emerald-900);
+}
+
+.return-sale-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.return-sale-items {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.return-sale-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.return-sale-note {
+  font-size: 12px;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.return-empty {
+  text-align: center;
+  padding: 28px 12px;
+  font-size: 13px;
 }
 
 .toast {

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json?v=15" />
-  <link rel="stylesheet" href="./styles.css?v=19" />
+  <link rel="stylesheet" href="./styles.css?v=28" />
 </head>
 <body>
   <!-- PORTADA: INICIO DE SESIÓN (PÓSTER IZQ. + LOGIN CENTRAL + PÓSTER DER.) -->
@@ -117,7 +117,7 @@
   </div>
 
   <!-- APP SHELL -->
-  <div class="app-shell hidden" id="app-shell">
+  <div class="app-shell hidden" id="app-shell" data-view="pos">
     <canvas id="ag-page-canvas" class="ag-page-canvas" aria-hidden="true"></canvas>
     <!-- Backdrop & Drawer móvil -->
     <div id="mobile-backdrop" class="mobile-backdrop hidden" aria-hidden="true"></div>
@@ -262,11 +262,12 @@
           </nav>
 
           <div class="top-user-area">
-            <button id="btn-refresh" class="icon-circle-btn" aria-label="Actualizar datos" title="Actualizar datos">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button id="btn-refresh" class="icon-pill-btn" aria-label="Actualizar datos" title="Actualizar datos">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
                 <path d="M21 3v5h-5" />
               </svg>
+              <span>Actualizar</span>
             </button>
             <div class="user-pill">
               <span class="user-avatar">AD</span>
@@ -330,32 +331,21 @@
       <!-- 1. VIEW: MÓDULO DE VENTAS (POS) -->
       <section id="view-pos" class="view active">
         <div class="pos-grid">
-          <!-- Columna izquierda: Catálogo buscable + Historial -->
+          <!-- Columna izquierda: Catálogo buscable -->
           <div class="pos-left">
-            <div class="card card-elevated">
-              <div class="card-header">
-                <div>
-                  <h3>Catálogo rápido</h3>
-                  <span class="muted">Ordenado por más vendidos</span>
-                </div>
-                <div class="card-header-input">
-                  <input type="text" id="pos-search" class="input" placeholder="Buscar producto, presentación o SKU..." />
+            <div class="card card-elevated pos-catalog-card">
+              <div class="card-header pos-catalog-head">
+                <h3>Catálogo</h3>
+                <div class="pos-search-wrap">
+                  <svg class="pos-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input type="text" id="pos-search" class="input pos-search-input" placeholder="Buscar producto, presentación (1L, 3.8L) o SKU..." autocomplete="off" />
+                  <button type="button" id="btn-clear-pos-search" class="pos-search-clear hidden" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">✕</button>
                 </div>
               </div>
               <div id="pos-category-bar" class="pos-cat-bar" role="group" aria-label="Filtrar por agrupador"></div>
               <div id="pos-products" class="pos-products-grid"></div>
-            </div>
-
-            <div class="card mt-18">
-              <div class="card-header"><h3>Historial de ventas</h3></div>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Pago</th><th>Estado</th><th>Total</th></tr>
-                  </thead>
-                  <tbody id="sales-history-body"></tbody>
-                </table>
-              </div>
             </div>
           </div>
 
@@ -375,29 +365,25 @@
               <button class="btn btn-sm btn-outline" id="btn-clear-cart">Limpiar</button>
             </div>
 
+            <div id="pos-editing-banner" class="pos-editing-banner hidden" role="status">
+              <span id="pos-editing-text">Corrigiendo venta</span>
+              <button type="button" id="btn-cancel-edit-sale" class="pos-editing-cancel" aria-label="Ocultar aviso">×</button>
+            </div>
+
             <div class="pos-cart-meta">
-              <div class="form-group">
+              <div class="form-group hidden">
                 <label for="pos-customer">Cliente</label>
                 <select id="pos-customer" class="input"></select>
               </div>
 
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="pos-payment">Método de pago</label>
-                  <select id="pos-payment" class="input">
-                    <option value="EFECTIVO">Efectivo</option>
-                    <option value="NEQUI">Nequi</option>
-                    <option value="DAVIPLATA">Daviplata</option>
-                    <option value="TRANSFERENCIA">Transferencia</option>
-                    <option value="TARJETA">Tarjeta</option>
-                    <option value="CREDITO">Crédito / Fiado</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="pos-discount">Descuento ($)</label>
-                  <input type="number" id="pos-discount" class="input" value="0" min="0" step="500" />
-                </div>
+              <div class="form-group">
+                <label for="pos-payment">Método de pago</label>
+                <select id="pos-payment" class="input">
+                  <option value="EFECTIVO">Efectivo</option>
+                  <option value="TRANSFERENCIA">Transferencia</option>
+                </select>
               </div>
+              <input type="hidden" id="pos-discount" value="0" />
             </div>
 
             <div id="pos-cart-items" class="cart-list"></div>
@@ -407,6 +393,12 @@
               <div class="summary-row"><span>Subtotal</span><strong id="pos-subtotal">$0</strong></div>
               <div class="summary-row total"><span>Total a cobrar</span><strong id="pos-total">$0</strong></div>
               <button id="btn-complete-sale" class="btn btn-primary btn-full pos-checkout-btn">Confirmar venta</button>
+              <button type="button" id="btn-open-return" class="btn btn-outline btn-full pos-return-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+                </svg>
+                <span>Devolución / Corregir venta</span>
+              </button>
             </div>
           </aside>
         </div>
@@ -415,6 +407,21 @@
           <span id="mobile-cart-bar-text">Ver carrito (0 uds)</span>
           <strong id="mobile-cart-bar-total">$0</strong>
         </button>
+
+        <!-- Modal de Devolución / Corregir venta -->
+        <div id="return-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="return-modal-title">
+          <div class="modal-card return-modal-card">
+            <div class="return-modal-head">
+              <div>
+                <h3 id="return-modal-title">Devolución / Corregir venta</h3>
+                <p class="muted">Revierte el stock en inventario y carga los productos al carrito para corregir una venta mal causada.</p>
+              </div>
+              <button type="button" id="btn-close-return" class="btn btn-sm btn-outline" aria-label="Cerrar">✕</button>
+            </div>
+            <input type="text" id="return-search" class="input" placeholder="Buscar por recibo (ej. V-00011), cliente o producto..." />
+            <div id="return-sales-list" class="return-sales-list"></div>
+          </div>
+        </div>
       </section>
 
       <!-- 2. VIEW: INVENTARIO -->
@@ -1038,6 +1045,6 @@
     </main>
   </div>
 
-  <script src="./app.js?v=16"></script>
+  <script src="./app.js?v=22"></script>
 </body>
 </html>

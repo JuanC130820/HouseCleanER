@@ -352,12 +352,16 @@ async function apiPost(action, payload) {
       db.sales.push({
         id: saleId,
         receipt_number: receipt,
+        customer_id: cust?.id || payload.customer_id || null,
         customer_name: cust?.name || "Cliente Mostrador",
         payment_method: payload.payment_method,
+        discount: Number(payload.discount || 0),
         total: sheetRes.total,
         status,
         created_at: now,
         items: (sheetRes.updated_items || []).map((u) => ({
+          product_id: u.product_id || null,
+          sku: u.sku || "",
           product_name: `${u.name} (${u.unit})`,
           quantity: u.quantity,
         })),
@@ -500,9 +504,19 @@ async function apiPost(action, payload) {
     });
 
     db.sales.push({
-      id: saleId, receipt_number: receipt, customer_name: cust?.name || "Cliente Mostrador",
-      payment_method: payload.payment_method, total, status, created_at: now,
-      items: items.map((x) => ({ product_name: x.prod.name, quantity: x.quantity })),
+      id: saleId, receipt_number: receipt,
+      customer_id: cust?.id || payload.customer_id || null,
+      customer_name: cust?.name || "Cliente Mostrador",
+      payment_method: payload.payment_method,
+      discount: Number(payload.discount || 0),
+      total, status, created_at: now,
+      items: items.map((x) => ({
+        product_id: x.prod.id,
+        sku: x.prod.sku,
+        product_name: x.prod.name,
+        quantity: x.quantity,
+        unit_price: x.unit_price,
+      })),
     });
     if (status === "PAGADA" && total > 0) {
       db.cash.push({ id: db.cash.length + 1, movement_type: "INGRESO", category: "VENTA", amount: total, payment_method: payload.payment_method, reference: receipt, description: `Venta ${receipt}`, created_at: now });
@@ -510,6 +524,87 @@ async function apiPost(action, payload) {
     recordSoldItems(items.map((x) => ({ sku: x.prod.sku, product_id: x.prod.id, quantity: x.quantity })));
     saveDemoDB(db);
     return { ok: true, receipt_number: receipt, total };
+  }
+
+  if (action === "return_sale") {
+    const sale = db.sales.find((s) => Number(s.id) === Number(payload.sale_id));
+    if (!sale) throw new Error("Venta no encontrada");
+    if (sale.status === "ANULADA") throw new Error("Esta venta ya fue devuelta");
+
+    const normalizeName = (str) => String(str || "").toLowerCase().replace(/\s*\([^)]*\)\s*$/, "").trim();
+    const restoredItems = [];
+    const catalog = isLiveMode() ? state.products : db.products;
+
+    for (const item of sale.items || []) {
+      const prod =
+        catalog.find((p) => item.product_id && Number(p.id) === Number(item.product_id)) ||
+        catalog.find((p) => item.sku && String(p.sku).toUpperCase() === String(item.sku).toUpperCase()) ||
+        catalog.find((p) => normalizeName(p.name) === normalizeName(item.product_name)) ||
+        catalog.find((p) => normalizeName(item.product_name).includes(normalizeName(p.name)));
+
+      if (prod) {
+        if (isLiveMode()) {
+          const res = await postToSheets("create_movement", {
+            product_id: prod.id,
+            sku: prod.sku,
+            movement_type: "ENTRADA",
+            quantity: Number(item.quantity),
+            reference: `DEV-${sale.receipt_number}`,
+            note: `Devolución de venta ${sale.receipt_number}`,
+          });
+          db.movements.push({
+            id: db.movements.length + 1,
+            product_id: prod.id,
+            sku: prod.sku,
+            product_name: `${prod.name} · ${prod.unit}`,
+            movement_type: "DEVOLUCION",
+            quantity: Number(item.quantity),
+            stock_before: res.stock_before,
+            stock_after: res.stock_after,
+            reference: `DEV-${sale.receipt_number}`,
+            note: `Devolución ${sale.receipt_number} en 001.Inventario`,
+            created_at: now,
+          });
+        } else {
+          const before = prod.stock;
+          prod.stock += Number(item.quantity);
+          db.movements.push({
+            id: db.movements.length + 1,
+            product_id: prod.id,
+            sku: prod.sku,
+            product_name: prod.name,
+            movement_type: "DEVOLUCION",
+            quantity: Number(item.quantity),
+            stock_before: before,
+            stock_after: prod.stock,
+            reference: `DEV-${sale.receipt_number}`,
+            note: `Devolución de venta ${sale.receipt_number}`,
+            created_at: now,
+          });
+        }
+        restoredItems.push({ product_id: prod.id, sku: prod.sku, quantity: Number(item.quantity) });
+      }
+    }
+
+    const wasPaid = sale.status === "PAGADA";
+    sale.status = "ANULADA";
+    sale.returned_at = now;
+
+    if (wasPaid && Number(sale.total) > 0) {
+      db.cash.push({
+        id: db.cash.length + 1,
+        movement_type: "EGRESO",
+        category: "DEVOLUCION",
+        amount: Number(sale.total),
+        payment_method: sale.payment_method,
+        reference: `DEV-${sale.receipt_number}`,
+        description: `Devolución venta ${sale.receipt_number}`,
+        created_at: now,
+      });
+    }
+
+    saveDemoDB(db);
+    return { ok: true, sale, restored_items: restoredItems };
   }
 
   if (action === "create_cash") {
@@ -534,6 +629,7 @@ async function apiPost(action, payload) {
 // ============================================================================
 function switchView(view) {
   state.currentView = view;
+  document.getElementById("app-shell")?.setAttribute("data-view", view);
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".nav-btn[data-view]").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === view);
@@ -549,7 +645,7 @@ function switchView(view) {
 async function refreshView(view = state.currentView) {
   try {
     if (view === "pos") {
-      await Promise.all([loadProducts(), loadCustomers(), loadSalesHistory()]);
+      await Promise.all([loadProducts(), loadCustomers()]);
       renderPosCategories();
       renderPosProducts();
       renderCart();
@@ -1216,6 +1312,26 @@ window.selectPosCategory = (cat) => {
   renderPosProducts();
 };
 
+function parseUnitVolumeMl(unit) {
+  const u = String(unit || "").toUpperCase().replace(",", ".").trim();
+  const mlMatch = u.match(/(\d+(?:\.\d+)?)\s*ML/);
+  if (mlMatch) return parseFloat(mlMatch[1]);
+  const lMatch = u.match(/(\d+(?:\.\d+)?)\s*L\b/);
+  if (lMatch) return parseFloat(lMatch[1]) * 1000;
+  if (u.includes("GAL")) return 3800;
+  return Number.MAX_SAFE_INTEGER;
+}
+
+function getUnitBadgeClass(unit) {
+  const ml = parseUnitVolumeMl(unit);
+  if (ml === Number.MAX_SAFE_INTEGER) return "unit-other";
+  if (ml < 1000) return "unit-ml";
+  if (ml <= 1200) return "unit-1l";
+  if (ml <= 2200) return "unit-2l";
+  if (ml <= 3300) return "unit-3l";
+  return "unit-gal";
+}
+
 function renderPosProducts() {
   const term = (document.getElementById("pos-search").value || "").toLowerCase().trim();
   const soldCounts = getSoldCounts();
@@ -1236,9 +1352,11 @@ function renderPosProducts() {
       const aHasStock = Number(a.stock) > 0 ? 1 : 0;
       const bHasStock = Number(b.stock) > 0 ? 1 : 0;
       if (bHasStock !== aHasStock) return bHasStock - aHasStock;
-      const soldDiff = getProductSoldCount(b, soldCounts) - getProductSoldCount(a, soldCounts);
-      if (soldDiff !== 0) return soldDiff;
-      return String(a.sku || "").localeCompare(String(b.sku || ""), "es", { numeric: true });
+      const nameDiff = String(a.name || "").trim().localeCompare(String(b.name || "").trim(), "es", { sensitivity: "base" });
+      if (nameDiff !== 0) return nameDiff;
+      const volDiff = parseUnitVolumeMl(a.unit) - parseUnitVolumeMl(b.unit);
+      if (volDiff !== 0) return volDiff;
+      return String(a.unit || "").localeCompare(String(b.unit || ""), "es", { numeric: true });
     });
 
   const container = document.getElementById("pos-products");
@@ -1251,21 +1369,20 @@ function renderPosProducts() {
     const sold = getProductSoldCount(p, soldCounts);
     const soldHtml = sold > 0 ? `<span class="pos-item-dot">·</span><span class="pos-item-sold">${sold} vend.</span>` : "";
     const displayName = (p.name || "").trim() || "(Sin nombre)";
+    const unitCls = getUnitBadgeClass(p.unit);
     return `
-    <button type="button" class="pos-item-card ${Number(p.stock) <= 0 ? "out" : ""}" onclick="addToCart(${p.id})" ${Number(p.stock) <= 0 ? "disabled" : ""}>
-      <div class="pos-item-left">
-        <div class="pos-item-title-row">
-          <span class="pos-item-name">${displayName}</span>
-          <span class="pos-item-unit">${p.unit}</span>
-        </div>
+    <button type="button" class="pos-item-card ${Number(p.stock) <= 0 ? "out" : ""}" onclick="addToCart(${p.id})" title="${displayName} · ${p.unit} · SKU ${p.sku}" ${Number(p.stock) <= 0 ? "disabled" : ""}>
+      <div class="pos-item-top">
+        <span class="pos-item-name">${displayName}</span>
+      </div>
+      <div class="pos-item-bottom">
         <div class="pos-item-meta">
-          <span class="pos-item-sku">${p.sku}</span>
-          <span class="pos-item-dot">·</span>
-          <span class="pos-item-stock">Stock: ${p.stock}</span>
+          <span class="pos-item-unit ${unitCls}">${p.unit}</span>
+          <span class="pos-item-stock">Stk ${p.stock}</span>
           ${soldHtml}
         </div>
+        <span class="pos-item-price">${fmtCOP(p.sale_price)}</span>
       </div>
-      <span class="pos-item-price">${fmtCOP(p.sale_price)}</span>
     </button>
   `;
   }).join("");
@@ -1408,8 +1525,10 @@ function renderCart() {
 }
 
 async function loadSalesHistory() {
+  const tbody = document.getElementById("sales-history-body");
+  if (!tbody) return;
   const sales = await apiGet("sales");
-  document.getElementById("sales-history-body").innerHTML = sales.length
+  tbody.innerHTML = sales.length
     ? sales.map((s) => {
         const itemsTxt = (s.items || []).map((i) => `${i.quantity}x ${i.product_name}`).join(", ");
         const cls = s.status === "PAGADA" ? "badge-ok" : "badge-warn";
@@ -1493,14 +1612,163 @@ document.getElementById("btn-refresh").addEventListener("click", () => {
 document.getElementById("hero-mascot-btn")?.addEventListener("click", () => {
   showCelebrateToast("¡HouseClean ERP listo!", "Inventario sincronizado en vivo con 001.Inventario");
 });
-document.getElementById("pos-search").addEventListener("input", renderPosProducts);
+const posSearchEl = document.getElementById("pos-search");
+const posSearchClearBtn = document.getElementById("btn-clear-pos-search");
+posSearchEl.addEventListener("input", () => {
+  posSearchClearBtn?.classList.toggle("hidden", !posSearchEl.value);
+  renderPosProducts();
+});
+posSearchClearBtn?.addEventListener("click", () => {
+  posSearchEl.value = "";
+  posSearchClearBtn.classList.add("hidden");
+  renderPosProducts();
+  posSearchEl.focus();
+});
 document.getElementById("pos-discount").addEventListener("input", renderCart);
 document.getElementById("inv-search").addEventListener("input", renderInventory);
 document.getElementById("customers-search").addEventListener("input", renderCustomers);
 document.getElementById("suppliers-search").addEventListener("input", renderSuppliers);
 document.getElementById("pricing-search").addEventListener("input", renderPricing);
 document.getElementById("pricing-category").addEventListener("change", renderPricing);
-document.getElementById("btn-clear-cart").addEventListener("click", () => { state.cart = []; renderCart(); });
+document.getElementById("btn-clear-cart").addEventListener("click", () => {
+  state.cart = [];
+  document.getElementById("pos-editing-banner")?.classList.add("hidden");
+  renderCart();
+});
+
+// Devolución / Corregir venta
+let cachedReturnSales = [];
+
+function renderReturnSalesList() {
+  const list = document.getElementById("return-sales-list");
+  if (!list) return;
+  const term = (document.getElementById("return-search")?.value || "").trim().toLowerCase();
+  const filtered = cachedReturnSales.filter((s) => {
+    if (!term) return true;
+    const itemsTxt = (s.items || []).map((i) => i.product_name).join(" ");
+    return `${s.receipt_number} ${s.customer_name} ${s.payment_method} ${itemsTxt}`.toLowerCase().includes(term);
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="return-empty muted">No se encontraron ventas para devolver.</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered
+    .map((s) => {
+      const itemsTxt = (s.items || []).map((i) => `${i.quantity}x ${i.product_name}`).join(", ");
+      const isReturned = s.status === "ANULADA";
+      const badgeCls = isReturned ? "badge-danger" : s.status === "PAGADA" ? "badge-ok" : "badge-warn";
+      return `<div class="return-sale-item ${isReturned ? "is-returned" : ""}">
+        <div class="return-sale-top">
+          <div class="return-sale-id">
+            <strong>${s.receipt_number}</strong>
+            <span class="badge ${badgeCls}">${s.status}</span>
+            <span class="muted">${s.created_at}</span>
+          </div>
+          <strong class="return-sale-total">${fmtCOP(s.total)}</strong>
+        </div>
+        <div class="return-sale-meta">${s.customer_name} · ${s.payment_method}</div>
+        <div class="return-sale-items">${itemsTxt}</div>
+        ${
+          isReturned
+            ? `<div class="return-sale-note">Esta venta ya fue devuelta y su stock fue restaurado.</div>`
+            : `<div class="return-sale-actions">
+                <button type="button" class="btn btn-sm btn-primary" onclick="processSaleReturn(${s.id}, true)">Corregir en carrito</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="processSaleReturn(${s.id}, false)">Solo devolver</button>
+              </div>`
+        }
+      </div>`;
+    })
+    .join("");
+}
+
+async function openReturnModal() {
+  const modal = document.getElementById("return-modal");
+  if (!modal) return;
+  cachedReturnSales = await apiGet("sales");
+  const search = document.getElementById("return-search");
+  if (search) search.value = "";
+  renderReturnSalesList();
+  modal.classList.remove("hidden");
+  setTimeout(() => search?.focus(), 60);
+}
+
+function closeReturnModal() {
+  document.getElementById("return-modal")?.classList.add("hidden");
+}
+
+window.processSaleReturn = async (saleId, loadIntoCart) => {
+  const sale = cachedReturnSales.find((s) => Number(s.id) === Number(saleId));
+  if (!sale) return;
+  const msg = loadIntoCart
+    ? `¿Devolver la venta ${sale.receipt_number} (${fmtCOP(sale.total)}) para restaurar el stock y cargarla al carrito para corregirla?`
+    : `¿Anular la venta ${sale.receipt_number} (${fmtCOP(sale.total)}) y devolver el stock al inventario?`;
+  if (!window.confirm(msg)) return;
+
+  try {
+    const res = await apiPost("return_sale", { sale_id: saleId });
+    await loadProducts();
+    renderPosCategories();
+    renderPosProducts();
+
+    if (loadIntoCart) {
+      state.cart = [];
+      (res.restored_items || []).forEach((it) => {
+        const prod = state.products.find((p) => Number(p.id) === Number(it.product_id));
+        if (!prod) return;
+        const maxStock = Math.max(Number(prod.stock || 0), Number(it.quantity || 1));
+        state.cart.push({
+          product_id: prod.id,
+          sku: prod.sku,
+          name: `${prod.name} · ${prod.unit}`,
+          unit_price: prod.sale_price,
+          quantity: Math.min(Number(it.quantity), maxStock),
+          max: maxStock,
+        });
+      });
+
+      const custSelect = document.getElementById("pos-customer");
+      if (custSelect) {
+        const matchCust =
+          state.customers.find((c) => sale.customer_id && Number(c.id) === Number(sale.customer_id)) ||
+          state.customers.find((c) => c.name === sale.customer_name);
+        if (matchCust) custSelect.value = matchCust.id;
+      }
+      const paySelect = document.getElementById("pos-payment");
+      if (paySelect && sale.payment_method) paySelect.value = sale.payment_method;
+      const discInput = document.getElementById("pos-discount");
+      if (discInput) discInput.value = Number(sale.discount || 0);
+
+      const banner = document.getElementById("pos-editing-banner");
+      const bannerTxt = document.getElementById("pos-editing-text");
+      if (banner && bannerTxt) {
+        bannerTxt.textContent = `Corrigiendo ${sale.receipt_number} · stock restaurado, ajusta y confirma`;
+        banner.classList.remove("hidden");
+      }
+
+      renderCart();
+      closeReturnModal();
+      showToast(`Venta ${sale.receipt_number} devuelta al carrito para corregir`, "success");
+    } else {
+      cachedReturnSales = await apiGet("sales");
+      renderReturnSalesList();
+      showToast(`Devolución ${sale.receipt_number} aplicada y stock restaurado`, "success");
+    }
+  } catch (err) {
+    showToast(err.message || "Error al procesar devolución", "error");
+  }
+};
+
+document.getElementById("btn-open-return")?.addEventListener("click", openReturnModal);
+document.getElementById("btn-close-return")?.addEventListener("click", closeReturnModal);
+document.getElementById("return-search")?.addEventListener("input", renderReturnSalesList);
+document.getElementById("btn-cancel-edit-sale")?.addEventListener("click", () => {
+  document.getElementById("pos-editing-banner")?.classList.add("hidden");
+});
+document.getElementById("return-modal")?.addEventListener("click", (e) => {
+  if (e.target.id === "return-modal") closeReturnModal();
+});
 document.getElementById("btn-toggle-new-product").addEventListener("click", () => document.getElementById("form-new-product").classList.toggle("hidden"));
 
 // Controles del Tablero (fechas, años, comparativo, apartados y menú derecho)
@@ -1583,6 +1851,7 @@ document.getElementById("btn-complete-sale").addEventListener("click", async () 
     });
     state.cart = [];
     document.getElementById("pos-discount").value = 0;
+    document.getElementById("pos-editing-banner")?.classList.add("hidden");
     const syncedTxt = isLiveMode() ? "Stock descontado en 001.Inventario" : "Venta guardada en local";
     showCelebrateToast(`Venta ${res.receipt_number} · ${fmtCOP(res.total)}`, syncedTxt);
     await refreshView("pos");
