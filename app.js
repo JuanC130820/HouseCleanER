@@ -1898,43 +1898,55 @@ function initInteractiveMotion() {
   if (reducedMotion) return;
 
   const loginScreen = document.getElementById("login-screen");
-  const posterCard = document.getElementById("login-poster-card");
-  const posterGlare = document.getElementById("poster-glare");
+  const sideCards = Array.from(document.querySelectorAll(".login-side-card"));
 
-  const posterState = { tx: 0, ty: 0, rx: 0, ry: 0, cx: 0, cy: 0, crx: 0, cry: 0 };
+  if (loginScreen && sideCards.length > 0) {
+    const items = sideCards.map((el) => ({
+      el,
+      glare: el.querySelector(".poster-glare"),
+      baseRot: parseFloat(el.dataset.tiltBase || "0"),
+      tx: 0, ty: 0, rx: 0, ry: 0,
+      cx: 0, cy: 0, crx: 0, cry: 0,
+    }));
 
-  if (loginScreen && posterCard) {
     loginScreen.addEventListener("mousemove", (e) => {
       const sw = window.innerWidth || 1;
       const sh = window.innerHeight || 1;
       const nx = (e.clientX / sw - 0.5) * 2;
       const ny = (e.clientY / sh - 0.5) * 2;
 
-      posterState.tx = nx * 14;
-      posterState.ty = ny * 10;
-      posterState.ry = nx * 11;
-      posterState.rx = -ny * 9;
+      items.forEach((it) => {
+        const dir = it.baseRot < 0 ? 1 : -1;
+        it.tx = nx * 12 * dir;
+        it.ty = ny * 9;
+        it.ry = nx * 10;
+        it.rx = -ny * 8;
 
-      const pRect = posterCard.getBoundingClientRect();
-      if (posterGlare && pRect.width > 0) {
-        const gx = ((e.clientX - pRect.left) / pRect.width) * 100;
-        const gy = ((e.clientY - pRect.top) / pRect.height) * 100;
-        posterGlare.style.setProperty("--gx", `${gx.toFixed(1)}%`);
-        posterGlare.style.setProperty("--gy", `${gy.toFixed(1)}%`);
-      }
+        if (it.glare) {
+          const rect = it.el.getBoundingClientRect();
+          if (rect.width > 0) {
+            const gx = ((e.clientX - rect.left) / rect.width) * 100;
+            const gy = ((e.clientY - rect.top) / rect.height) * 100;
+            it.glare.style.setProperty("--gx", `${gx.toFixed(1)}%`);
+            it.glare.style.setProperty("--gy", `${gy.toFixed(1)}%`);
+          }
+        }
+      });
     }, { passive: true });
 
     loginScreen.addEventListener("mouseleave", () => {
-      posterState.tx = 0; posterState.ty = 0; posterState.rx = 0; posterState.ry = 0;
+      items.forEach((it) => { it.tx = 0; it.ty = 0; it.rx = 0; it.ry = 0; });
     });
 
     function animateLoginMotion() {
       if (loginScreen.getClientRects().length > 0) {
-        posterState.cx += (posterState.tx - posterState.cx) * 0.1;
-        posterState.cy += (posterState.ty - posterState.cy) * 0.1;
-        posterState.crx += (posterState.rx - posterState.crx) * 0.1;
-        posterState.cry += (posterState.ry - posterState.cry) * 0.1;
-        posterCard.style.transform = `translate3d(${posterState.cx.toFixed(2)}px, ${posterState.cy.toFixed(2)}px, 0) rotateX(${posterState.crx.toFixed(2)}deg) rotateY(${posterState.cry.toFixed(2)}deg)`;
+        items.forEach((it) => {
+          it.cx += (it.tx - it.cx) * 0.1;
+          it.cy += (it.ty - it.cy) * 0.1;
+          it.crx += (it.rx - it.crx) * 0.1;
+          it.cry += (it.ry - it.cry) * 0.1;
+          it.el.style.transform = `translate3d(${it.cx.toFixed(2)}px, ${it.cy.toFixed(2)}px, 0) rotate(${it.baseRot}deg) rotateX(${it.crx.toFixed(2)}deg) rotateY(${it.cry.toFixed(2)}deg)`;
+        });
       }
       requestAnimationFrame(animateLoginMotion);
     }
