@@ -1,7 +1,7 @@
 {
-  "name": "HouseClean ERP",
-  "short_name": "HouseClean",
-  "description": "ERP ligero para local de productos de aseo conectado a Google Sheets",
+  "name": "House Clean",
+  "short_name": "House Clean",
+  "description": "Gestión de tienda de aseo",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",

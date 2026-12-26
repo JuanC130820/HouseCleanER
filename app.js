@@ -2,6 +2,22 @@
 // HouseClean ERP — Frontend conectado a Google Sheets (Apps Script) + Modo Demo
 // ============================================================================
 
+const THEME_KEY = "houseclean_theme";
+function getActiveTheme() {
+  return document.documentElement.getAttribute("data-theme") || "dark";
+}
+function applyTheme(theme, rerender = true) {
+  const next = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem(THEME_KEY, next);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", next === "dark" ? "#09090b" : "#0e4a3d");
+  if (rerender && state.currentView === "dashboard" && dashState.optionsInitialized) {
+    renderDashboard();
+  }
+}
+applyTheme(localStorage.getItem(THEME_KEY) || "dark", false);
+
 const DEMO_KEY = "houseclean_erp_demo_db_v3";
 const AUTH_KEY = "houseclean_erp_auth";
 const AUTH_DIGEST = "db786223-ad862611";
@@ -69,7 +85,7 @@ function updateGreeting() {
   if (!el) return;
   const h = new Date().getHours();
   const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
-  el.textContent = `${saludo}, ADMIN · HouseClean ERP`;
+  el.textContent = `${saludo}, ADMIN`;
 }
 
 window.openQuickCashTab = () => {
@@ -85,6 +101,9 @@ window.openQuickCashTab = () => {
 const state = {
   currentView: "pos",
   posCategory: "ALL",
+  posStatus: "ALL",
+  invCategory: "ALL",
+  invStatus: "ALL",
   products: [],
   customers: [],
   suppliers: [],
@@ -110,12 +129,12 @@ function getProductSoldCount(prod, counts) {
 }
 
 const VIEW_META = {
-  pos: ["Módulo de Ventas", "Punto de venta con descuento automático de inventario e ingreso a caja"],
-  inventory: ["Inventario", "Control de productos, alertas de stock y trazabilidad en Kardex"],
-  customers: ["Clientes", "Directorio comercial de clientes del local"],
-  suppliers: ["Proveedores", "Directorio de proveedores e insumos de aseo"],
-  pricing: ["Gestión de Precios", "Control de costos, precios de venta, márgenes y ajustes masivos"],
-  dashboard: ["Tablero", "Resumen general de ventas, inventario, stock bajo y movimientos de caja"],
+  pos: ["Ventas", ""],
+  inventory: ["Inventario", ""],
+  customers: ["Clientes", ""],
+  suppliers: ["Proveedores", ""],
+  pricing: ["Precios", ""],
+  dashboard: ["Tablero", ""],
 };
 
 const fmtCOP = (n) =>
@@ -639,6 +658,7 @@ function switchView(view) {
   document.getElementById("view-title").textContent = title;
   document.getElementById("view-subtitle").textContent = subtitle;
   closeMobileMenu();
+  requestAnimationFrame(resizeAgFields);
   refreshView(view);
 }
 
@@ -733,7 +753,7 @@ function populateDashboardPeriodOptions() {
   const yearSel = document.getElementById("dash-year");
   const prevYear = dashState.optionsInitialized ? yearSel.value : years[0];
   yearSel.innerHTML =
-    `<option value="all">Todos los años</option>` +
+    `<option value="all">Todos</option>` +
     years.map((y) => `<option value="${y}">${y}</option>`).join("");
   yearSel.value = years.includes(prevYear) || prevYear === "all" ? prevYear : years[0];
   dashState.year = yearSel.value;
@@ -833,13 +853,13 @@ function renderPeriodMode() {
   const marginPct = ingresosTotal > 0 ? Math.round((balance / ingresosTotal) * 100) : 0;
 
   document.getElementById("kpi-sales-total").textContent = fmtCOP(ventasTotal);
-  document.getElementById("kpi-sales-sub").textContent = `${sales.length} ventas en el período`;
+  document.getElementById("kpi-sales-sub").textContent = `${sales.length} ventas`;
   document.getElementById("kpi-income-total").textContent = fmtCOP(ingresosTotal);
-  document.getElementById("kpi-income-sub").textContent = `${cashMovs.filter((m) => m.movement_type === "INGRESO").length} entradas de caja`;
+  document.getElementById("kpi-income-sub").textContent = `${cashMovs.filter((m) => m.movement_type === "INGRESO").length} entradas`;
   document.getElementById("kpi-expense-total").textContent = fmtCOP(gastosTotal);
-  document.getElementById("kpi-expense-sub").textContent = `${cashMovs.filter((m) => m.movement_type === "EGRESO").length} egresos registrados`;
+  document.getElementById("kpi-expense-sub").textContent = `${cashMovs.filter((m) => m.movement_type === "EGRESO").length} salidas`;
   document.getElementById("kpi-net-balance").textContent = fmtCOP(balance);
-  document.getElementById("kpi-net-sub").textContent = "Ingresos menos gastos";
+  document.getElementById("kpi-net-sub").textContent = "Ingresos - gastos";
 
   setKpiPill("kpi-sales-pill", `${sales.length} ops`, "pill-emerald");
   setKpiPill("kpi-income-pill", `${cashMovs.filter((m) => m.movement_type === "INGRESO").length} ent`, "pill-emerald");
@@ -864,16 +884,15 @@ function renderPeriodMode() {
   });
 
   const sortedBuckets = [...buckets.values()].sort((a, b) => a.key.localeCompare(b.key));
-  const seriesLabels = { all: "Ventas, ingresos y gastos", ventas: "Ventas", ingresos: "Ingresos", gastos: "Gastos" };
-  document.getElementById("dash-chart-title").textContent = `Comportamiento: ${seriesLabels[dashState.series]}`;
-  document.getElementById("dash-chart-subtitle").textContent = byDay
-    ? "Desglose por fecha dentro del período seleccionado"
-    : "Evolución mensual según año y rango seleccionados";
+  const seriesLabels = { all: "Flujo", ventas: "Ventas", ingresos: "Ingresos", gastos: "Gastos" };
+  document.getElementById("dash-chart-title").textContent = seriesLabels[dashState.series];
+  document.getElementById("dash-chart-subtitle").textContent = byDay ? "Por día" : "Por mes";
 
+  const isDark = getActiveTheme() === "dark";
   const activeSeriesDefs = [
-    { key: "ventas", label: "Ventas", color: "#0e4a3d" },
-    { key: "ingresos", label: "Ingresos", color: "#2b8a72" },
-    { key: "gastos", label: "Gastos", color: "#dc2626" },
+    { key: "ventas", label: "Ventas", color: isDark ? "#34d399" : "#0e4a3d" },
+    { key: "ingresos", label: "Ingresos", color: isDark ? "#059669" : "#2b8a72" },
+    { key: "gastos", label: "Gastos", color: isDark ? "#f87171" : "#dc2626" },
   ].filter((s) => dashState.series === "all" || dashState.series === s.key);
 
   renderChartLegend(activeSeriesDefs);
@@ -913,8 +932,8 @@ function renderCompareMode() {
   setKpiPill("kpi-expense-pill", `${dExp >= 0 ? "+" : ""}${dExp}%`, dExp <= 0 ? "pill-emerald" : "pill-amber");
   setKpiPill("kpi-net-pill", `${dBal >= 0 ? "+" : ""}${dBal}%`, dBal >= 0 ? "pill-emerald" : "pill-amber");
 
-  document.getElementById("dash-chart-title").textContent = `Comparativo: ${labelA} vs ${labelB}`;
-  document.getElementById("dash-chart-subtitle").textContent = "Contraste directo por apartado entre los dos meses elegidos";
+  document.getElementById("dash-chart-title").textContent = `${labelA} vs ${labelB}`;
+  document.getElementById("dash-chart-subtitle").textContent = "";
 
   const metrics = [
     { key: "ventas", label: "Ventas", valA: a.ventas, valB: b.ventas },
@@ -922,17 +941,20 @@ function renderCompareMode() {
     { key: "gastos", label: "Gastos", valA: a.gastos, valB: b.gastos },
   ].filter((m) => dashState.series === "all" || dashState.series === m.key);
 
+  const isDark = getActiveTheme() === "dark";
+  const colA = isDark ? "#52525b" : "#9cb5ae";
+  const colB = isDark ? "#34d399" : "#0e4a3d";
   renderChartLegend([
-    { label: labelA, color: "#9cb5ae" },
-    { label: labelB, color: "#0e4a3d" },
+    { label: labelA, color: colA },
+    { label: labelB, color: colB },
   ]);
 
   renderBarChart(
     metrics.map((m) => ({
       label: m.label,
       values: [
-        { label: labelA, color: "#9cb5ae", value: m.valA },
-        { label: labelB, color: "#0e4a3d", value: m.valB },
+        { label: labelA, color: colA, value: m.valA },
+        { label: labelB, color: colB, value: m.valB },
       ],
     }))
   );
@@ -941,7 +963,7 @@ function renderCompareMode() {
   document.getElementById("cmp-col-b").textContent = labelB;
   const rows = [
     ...metrics,
-    ...(dashState.series === "all" ? [{ key: "balance", label: "Balance neto", valA: a.balance, valB: b.balance }] : []),
+    ...(dashState.series === "all" ? [{ key: "balance", label: "Balance", valA: a.balance, valB: b.balance }] : []),
   ];
   document.getElementById("dash-compare-body").innerHTML = rows.map((r) => {
     const diff = r.valB - r.valA;
@@ -973,7 +995,7 @@ function renderChartLegend(items) {
 function renderBarChart(groups) {
   const box = document.getElementById("dash-chart");
   if (!groups.length) {
-    box.innerHTML = `<div class="chart-empty">No hay movimientos registrados para este período.</div>`;
+    box.innerHTML = `<div class="chart-empty">Sin datos.</div>`;
     return;
   }
 
@@ -1056,13 +1078,13 @@ function renderDetailTable(sales, cashMovs) {
 
   rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const titleMap = {
-    all: "Detalle general del período",
-    ventas: "Detalle de ventas del período",
-    ingresos: "Detalle de ingresos del período",
-    gastos: "Detalle de gastos del período",
+    all: "Movimientos",
+    ventas: "Ventas",
+    ingresos: "Ingresos",
+    gastos: "Gastos",
   };
   document.getElementById("dash-detail-title").textContent = titleMap[dashState.series];
-  document.getElementById("dash-detail-count").textContent = `${rows.length} registros`;
+  document.getElementById("dash-detail-count").textContent = `${rows.length}`;
 
   document.getElementById("dash-detail-body").innerHTML = rows.length
     ? rows.slice(0, 30).map((r) => `<tr>
@@ -1072,7 +1094,7 @@ function renderDetailTable(sales, cashMovs) {
         <td>${r.desc}</td>
         <td><strong>${fmtCOP(r.amount)}</strong></td>
       </tr>`).join("")
-    : `<tr><td colspan="5" class="muted">Sin registros para este filtro y período.</td></tr>`;
+    : `<tr><td colspan="5" class="muted">Sin registros.</td></tr>`;
 }
 
 function renderPaymentAndTop(sales) {
@@ -1086,7 +1108,10 @@ function renderPaymentAndTop(sales) {
     totalSales += val;
   });
   const payEntries = Object.entries(byPay).sort((a, b) => b[1] - a[1]);
-  const shades = ["#0e4a3d", "#1e6e5c", "#4d9484", "#8db8ae", "#c3dbd5"];
+  const isDark = getActiveTheme() === "dark";
+  const shades = isDark
+    ? ["#34d399", "#10b981", "#059669", "#6ee7b7", "#a7f3d0"]
+    : ["#0e4a3d", "#1e6e5c", "#4d9484", "#8db8ae", "#c3dbd5"];
   const payTotalEl = document.getElementById("dash-pay-total-label");
   if (payTotalEl) payTotalEl.textContent = fmtCOP(totalSales);
 
@@ -1106,7 +1131,7 @@ function renderPaymentAndTop(sales) {
           </div>`;
         })
         .join("")}</div>`
-    : `<p class="muted">Sin ventas en este período.</p>`;
+    : `<p class="muted">Sin ventas.</p>`;
 
   // Top 5 productos
   const byProd = {};
@@ -1122,7 +1147,7 @@ function renderPaymentAndTop(sales) {
         <div class="compact-row-main"><strong>${name}</strong></div>
         <span class="badge badge-ok">${qty} uds</span>
       </div>`).join("")
-    : `<p class="muted">Sin productos vendidos en este período.</p>`;
+    : `<p class="muted">Sin ventas.</p>`;
 }
 
 function renderRightPanel() {
@@ -1132,11 +1157,11 @@ function renderRightPanel() {
     ? low.map((p) => `<div class="compact-row">
         <div class="compact-row-main">
           <strong>${p.name}</strong>
-          <span class="compact-row-sub">${p.sku} · Mínimo: ${p.min_stock}</span>
+          <span class="compact-row-sub">${p.sku} · Mín: ${p.min_stock}</span>
         </div>
         <span class="badge badge-low">${p.stock} ${p.unit}</span>
       </div>`).join("")
-    : `<div class="stock-ok-mascot"><img src="./assets/hc-celebrate.gif" alt="Todo al día" /><span class="muted">Todo el inventario está por encima del mínimo.</span></div>`;
+    : `<div class="stock-ok-mascot"><img src="./assets/hc-celebrate.gif" alt="Stock al día" /><span class="muted">Stock al día.</span></div>`;
 
   // Subpanel Caja
   const c = dashState.cash;
@@ -1154,32 +1179,323 @@ function renderRightPanel() {
           <span class="badge ${cls}">${fmtCOP(m.amount)}</span>
         </div>`;
       }).join("")
-    : `<p class="muted">Sin movimientos de caja.</p>`;
+    : `<p class="muted">Sin movimientos.</p>`;
 }
 
 async function loadProducts() {
   state.products = await apiGet("products");
   document.getElementById("mov-product").innerHTML = state.products
-    .map((p) => `<option value="${p.id}">${p.sku} — ${p.name} (${p.unit}) · Stock: ${p.stock}</option>`)
+    .map((p) => `<option value="${p.id}">${p.sku} — ${formatCatalogLabel(p.name)} (${formatUnitFullName(p.unit)}) · Stock: ${p.stock}</option>`)
     .join("");
+  const catList = document.getElementById("inv-category-list");
+  if (catList) {
+    const cats = [...new Set(state.products.map((p) => String(p.category || "").trim()).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "es")
+    );
+    catList.innerHTML = cats.map((c) => `<option value="${c}"></option>`).join("");
+  }
 }
 
+const INV_LOW_THRESHOLD = 20;
+const fmtNumCO = (n) => new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Number(n || 0));
+
+function formatCatalogLabel(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const isAllUpper = s === s.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(s);
+  if (!isAllUpper) return s;
+  const minor = new Set(["de", "del", "la", "el", "los", "las", "con", "en", "y", "por", "para"]);
+  return s
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w, idx) => {
+      if (idx > 0 && minor.has(w)) return w;
+      if (/^x\d+$/i.test(w)) return w.toLowerCase();
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .join(" ");
+}
+
+function getInvUnitSortKey(unit) {
+  const u = String(unit || "").toUpperCase().replace(",", ".").trim();
+  const mlMatch = u.match(/(\d+(?:\.\d+)?)\s*ML/);
+  if (mlMatch) return { group: 1, val: parseFloat(mlMatch[1]), raw: u };
+  const lMatch = u.match(/(\d+(?:\.\d+)?)\s*L\b/);
+  if (lMatch) return { group: 1, val: parseFloat(lMatch[1]) * 1000, raw: u };
+  if (u.includes("GAL")) return { group: 1, val: 3800, raw: u };
+  const gMatch = u.match(/(\d+(?:\.\d+)?)\s*(?:G|GR)\b/);
+  if (gMatch) return { group: 2, val: parseFloat(gMatch[1]), raw: u };
+  const kgMatch = u.match(/(\d+(?:\.\d+)?)\s*KG\b/);
+  if (kgMatch) return { group: 2, val: parseFloat(kgMatch[1]) * 1000, raw: u };
+  if (/PEQUE|CHIC|MINI|\bS\b/.test(u)) return { group: 3, val: 1, raw: u };
+  if (/MEDIA|\bM\b/.test(u)) return { group: 3, val: 2, raw: u };
+  if (/GRAND|\bL\b/.test(u)) return { group: 3, val: 3, raw: u };
+  if (/EXTRA|XL|JUMBO/.test(u)) return { group: 3, val: 4, raw: u };
+  if (/^UNID|^UND|^U$|^PZA/.test(u)) return { group: 4, val: 1, raw: u };
+  return { group: 5, val: 0, raw: u };
+}
+
+function compareInvUnits(a, b) {
+  const ka = getInvUnitSortKey(a);
+  const kb = getInvUnitSortKey(b);
+  if (ka.group !== kb.group) return ka.group - kb.group;
+  if (ka.val !== kb.val) return ka.val - kb.val;
+  return ka.raw.localeCompare(kb.raw, "es", { numeric: true });
+}
+
+function formatUnitFullName(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "Unidad";
+  const norm = s.replace(",", ".");
+  const mlMatch = norm.match(/^(\d+(?:\.\d+)?)\s*ml\.?$/i);
+  if (mlMatch) {
+    const num = mlMatch[1];
+    return `${num} ${Number(num) === 1 ? "Mililitro" : "Mililitros"}`;
+  }
+  const lMatch = norm.match(/^(\d+(?:\.\d+)?)\s*(?:l|lt|lts)\.?$/i);
+  if (lMatch) {
+    const num = lMatch[1];
+    return `${num} ${Number(num) === 1 ? "Litro" : "Litros"}`;
+  }
+  const gMatch = norm.match(/^(\d+(?:\.\d+)?)\s*(?:g|gr|grs)\.?$/i);
+  if (gMatch) {
+    const num = gMatch[1];
+    return `${num} ${Number(num) === 1 ? "Gramo" : "Gramos"}`;
+  }
+  const kgMatch = norm.match(/^(\d+(?:\.\d+)?)\s*(?:kg|kgs)\.?$/i);
+  if (kgMatch) {
+    const num = kgMatch[1];
+    return `${num} ${Number(num) === 1 ? "Kilogramo" : "Kilogramos"}`;
+  }
+  const galMatch = norm.match(/^(\d+(?:\.\d+)?)?\s*gal\.?$/i);
+  if (galMatch) {
+    const num = galMatch[1] || "1";
+    return `${num} ${Number(num) === 1 ? "Galón" : "Galones"}`;
+  }
+  return formatCatalogLabel(s);
+}
+
+function getInvPillClass(unit, colIdx, totalCols) {
+  const u = String(unit || "").toUpperCase().replace(",", ".").trim();
+  if (totalCols === 1 && (/^UNID|^UND|^U$|^PZA/.test(u) || !/\d/.test(u))) return "inv-pill-neutral";
+  const vol = parseUnitVolumeMl(u);
+  if (vol !== Number.MAX_SAFE_INTEGER) {
+    if (vol < 1000) return "inv-pill-1";
+    if (vol <= 1200) return "inv-pill-2";
+    if (vol <= 2200) return "inv-pill-3";
+    if (vol <= 3300) return "inv-pill-4";
+    return "inv-pill-5";
+  }
+  if (/PEQUE|CHIC|MINI/.test(u)) return "inv-pill-1";
+  if (/MEDIA/.test(u)) return "inv-pill-3";
+  if (/GRAND|EXTRA|JUMBO/.test(u)) return "inv-pill-5";
+  if (/^UNID|^UND|^U$|^PZA/.test(u)) return "inv-pill-neutral";
+  const palette = ["inv-pill-1", "inv-pill-2", "inv-pill-3", "inv-pill-4", "inv-pill-5"];
+  return palette[colIdx % palette.length];
+}
+
+function getInvCategoryHint(units) {
+  if (units.length === 1 && /^UNID|^UND|^U$|^PZA/i.test(units[0])) return "sin variantes";
+  if (units.length > 1 && units.every((u) => /PEQUE|CHIC|MEDIA|GRAND|EXTRA|MINI/i.test(u))) return "por tamaño";
+  return "";
+}
+
+window.selectInvCategory = (cat) => {
+  state.invCategory = cat;
+  if (cat === "ALL") state.invStatus = "ALL";
+  renderInventory();
+};
+
+window.toggleInvStatus = (status) => {
+  state.invStatus = state.invStatus === status ? "ALL" : status;
+  renderInventory();
+};
+
+window.selectInventoryVariant = (productId) => {
+  const sel = document.getElementById("mov-product");
+  const card = document.getElementById("inv-movement-card");
+  if (sel) sel.value = String(productId);
+  if (card) {
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    card.classList.remove("inv-highlight-pulse");
+    void card.offsetWidth;
+    card.classList.add("inv-highlight-pulse");
+  }
+  const qtyInput = document.querySelector('#form-movement input[name="quantity"]');
+  if (qtyInput) setTimeout(() => qtyInput.focus({ preventScroll: true }), 220);
+};
+
 function renderInventory() {
-  const term = (document.getElementById("inv-search").value || "").toLowerCase();
-  const filtered = state.products.filter((p) => p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term));
-  document.getElementById("inventory-body").innerHTML = filtered.map((p) => {
-    const margin = p.sale_price > 0 ? Math.round(((p.sale_price - p.cost_price) / p.sale_price) * 100) : 0;
-    const cls = Number(p.stock) <= Number(p.min_stock) ? "badge-low" : "badge-ok";
-    return `<tr>
-      <td><code>${p.sku}</code></td>
-      <td><strong>${p.name}</strong><div class="muted">${p.unit}</div></td>
-      <td>${p.category || "-"}</td>
-      <td>${fmtCOP(p.cost_price)}</td>
-      <td><strong>${fmtCOP(p.sale_price)}</strong></td>
-      <td>${margin}%</td>
-      <td><span class="badge ${cls}">${p.stock}</span> <span class="muted">/ min ${p.min_stock}</span></td>
-    </tr>`;
-  }).join("");
+  const matrixEl = document.getElementById("inv-matrix");
+  const filterBar = document.getElementById("inv-filter-bar");
+  const summaryMeta = document.getElementById("inv-summary-meta");
+  if (!matrixEl || !filterBar) return;
+
+  const term = (document.getElementById("inv-search")?.value || "").toLowerCase().trim();
+
+  // Agrupar todo el catálogo por Categoría -> Nombre de producto -> Presentaciones
+  const allCatsMap = new Map();
+  let totalLowCount = 0;
+  let totalOutCount = 0;
+
+  state.products.forEach((p) => {
+    const stock = Number(p.stock || 0);
+    if (stock <= 0) totalOutCount += 1;
+    else if (stock < INV_LOW_THRESHOLD) totalLowCount += 1;
+
+    const catRaw = String(p.category || "General").trim() || "General";
+    const catKey = catRaw.toUpperCase();
+    if (!allCatsMap.has(catKey)) {
+      allCatsMap.set(catKey, { key: catKey, label: catRaw, productsMap: new Map(), unitsSet: new Set() });
+    }
+    const catObj = allCatsMap.get(catKey);
+    const unitLabel = String(p.unit || "Unidad").trim() || "Unidad";
+    catObj.unitsSet.add(unitLabel);
+
+    const prodNameRaw = String(p.name || "").trim() || "(Sin nombre)";
+    const prodKey = prodNameRaw.toLowerCase();
+    if (!catObj.productsMap.has(prodKey)) {
+      catObj.productsMap.set(prodKey, {
+        name: formatCatalogLabel(prodNameRaw),
+        rawName: prodNameRaw,
+        variants: new Map(),
+        allItems: [],
+      });
+    }
+    const prodObj = catObj.productsMap.get(prodKey);
+    prodObj.variants.set(unitLabel, p);
+    prodObj.allItems.push(p);
+  });
+
+  const sortedCats = [...allCatsMap.values()].sort((a, b) => a.label.localeCompare(b.label, "es"));
+  const totalUniqueProducts = sortedCats.reduce((acc, c) => acc + c.productsMap.size, 0);
+  const totalPresentations = state.products.length;
+
+  if (summaryMeta) {
+    summaryMeta.textContent = `${totalUniqueProducts} ${totalUniqueProducts === 1 ? "producto" : "productos"} · ${totalPresentations} ${totalPresentations === 1 ? "presentación" : "presentaciones"}`;
+  }
+
+  if (state.invCategory !== "ALL" && !allCatsMap.has(state.invCategory)) {
+    state.invCategory = "ALL";
+  }
+
+  // Barra de filtros: Todos + Categorías | Stock bajo + Agotado
+  const escAttr = (v) => String(v).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const isTodosActive = state.invCategory === "ALL" && state.invStatus === "ALL";
+  const catButtonsHtml = [
+    `<button type="button" class="inv-pill-btn ${isTodosActive ? "active" : ""}" onclick="selectInvCategory('ALL')">Todos <span class="inv-pill-count">${totalUniqueProducts}</span></button>`,
+    ...sortedCats.map((c) => {
+      const active = state.invCategory === c.key;
+      return `<button type="button" class="inv-pill-btn ${active ? "active" : ""}" onclick="selectInvCategory('${escAttr(c.key)}')">${formatCatalogLabel(c.label)} <span class="inv-pill-count">${c.productsMap.size}</span></button>`;
+    }),
+  ].join("");
+
+  const statusButtonsHtml = `
+    <span class="inv-filter-divider" aria-hidden="true"></span>
+    <button type="button" class="inv-pill-btn inv-status-pill ${state.invStatus === "LOW" ? "active-low" : ""}" onclick="toggleInvStatus('LOW')">
+      <i class="inv-dot dot-low"></i>Stock bajo <span class="inv-pill-count">${totalLowCount}</span>
+    </button>
+    <button type="button" class="inv-pill-btn inv-status-pill ${state.invStatus === "OUT" ? "active-out" : ""}" onclick="toggleInvStatus('OUT')">
+      <i class="inv-dot dot-out"></i>Agotado <span class="inv-pill-count">${totalOutCount}</span>
+    </button>
+  `;
+  filterBar.innerHTML = catButtonsHtml + statusButtonsHtml;
+
+  // Renderizar secciones de categoría con sus columnas dinámicas
+  const sectionsHtml = sortedCats
+    .filter((c) => state.invCategory === "ALL" || c.key === state.invCategory)
+    .map((c) => {
+      const units = [...c.unitsSet].sort(compareInvUnits);
+      const hint = getInvCategoryHint(units);
+
+      const rows = [...c.productsMap.values()]
+        .filter((prod) => {
+          const matchesSearch =
+            !term ||
+            prod.rawName.toLowerCase().includes(term) ||
+            prod.name.toLowerCase().includes(term) ||
+            c.label.toLowerCase().includes(term) ||
+            prod.allItems.some(
+              (it) =>
+                String(it.sku || "").toLowerCase().includes(term) ||
+                String(it.unit || "").toLowerCase().includes(term)
+            );
+          if (!matchesSearch) return false;
+          if (state.invStatus === "LOW") {
+            return prod.allItems.some((it) => Number(it.stock || 0) > 0 && Number(it.stock || 0) < INV_LOW_THRESHOLD);
+          }
+          if (state.invStatus === "OUT") {
+            return prod.allItems.some((it) => Number(it.stock || 0) <= 0);
+          }
+          return true;
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
+
+      if (!rows.length) return "";
+
+      const colHeadersHtml = units
+        .map((u, idx) => `<div class="inv-col-head"><span class="inv-unit-pill ${getInvPillClass(u, idx, units.length)}">${formatUnitFullName(u)}</span></div>`)
+        .join("");
+
+      const rowsHtml = rows
+        .map((prod) => {
+          const totalStock = prod.allItems.reduce((acc, it) => acc + Number(it.stock || 0), 0);
+          const isSingleUnitCat = units.length === 1 && prod.allItems.length === 1;
+          const subLine = isSingleUnitCat
+            ? (prod.allItems[0].sku ? `SKU ${prod.allItems[0].sku}` : "")
+            : `${fmtNumCO(totalStock)} u en total`;
+
+          const cellsHtml = units
+            .map((u) => {
+              const item = prod.variants.get(u);
+              if (!item) return `<div class="inv-cell-empty">—</div>`;
+
+              const stock = Number(item.stock || 0);
+              const isOut = stock <= 0;
+              const isLow = !isOut && stock < INV_LOW_THRESHOLD;
+              const dimmed =
+                (state.invStatus === "LOW" && !isLow) ||
+                (state.invStatus === "OUT" && !isOut);
+
+              const stockHtml = isOut
+                ? `<span class="inv-cell-stock is-out"><i class="inv-dot dot-out"></i>Agotado</span>`
+                : isLow
+                  ? `<span class="inv-cell-stock is-low"><i class="inv-dot dot-low"></i>${fmtNumCO(stock)} u</span>`
+                  : `<span class="inv-cell-stock">${fmtNumCO(stock)} u</span>`;
+
+              const tooltip = `${prod.name} · ${formatUnitFullName(u)} · SKU ${item.sku} · Venta ${fmtCOP(item.sale_price)} · Stock ${stock} (clic para ajustar)`;
+              return `<button type="button" class="inv-cell-btn ${isOut ? "is-out" : ""} ${dimmed ? "is-dimmed" : ""}" onclick="selectInventoryVariant(${item.id})" title="${tooltip}">
+                <span class="inv-cell-price"><span class="inv-curr">$</span>${fmtNumCO(item.sale_price)}</span>
+                ${stockHtml}
+              </button>`;
+            })
+            .join("");
+
+          return `<div class="inv-grid-row inv-prod-row" style="--inv-cols:${units.length}">
+            <div class="inv-prod-info">
+              <strong class="inv-prod-name">${prod.name}</strong>
+              ${subLine ? `<span class="inv-prod-sub">${subLine}</span>` : ""}
+            </div>
+            ${cellsHtml}
+          </div>`;
+        })
+        .join("");
+
+      return `<div class="inv-cat-block">
+        <div class="inv-grid-row inv-cat-head" style="--inv-cols:${units.length}">
+          <div class="inv-cat-title">
+            <span>${c.label.toUpperCase()}</span>
+            ${hint ? `<span class="inv-cat-hint">· ${hint}</span>` : ""}
+          </div>
+          ${colHeadersHtml}
+        </div>
+        <div class="inv-cat-rows">${rowsHtml}</div>
+      </div>`;
+    })
+    .filter(Boolean)
+    .join("");
+
+  matrixEl.innerHTML = sectionsHtml || `<div class="inv-matrix-empty">Sin resultados para este filtro.</div>`;
 }
 
 async function loadKardex() {
@@ -1199,8 +1515,8 @@ function populatePricingCategories() {
   const prevFilter = filterSel.value;
   const prevBulk = bulkSel.value;
 
-  filterSel.innerHTML = `<option value="">Todas las categorías</option>` + cats.map((c) => `<option value="${c}">${c}</option>`).join("");
-  bulkSel.innerHTML = `<option value="">Todos los productos</option>` + cats.map((c) => `<option value="${c}">${c}</option>`).join("");
+  filterSel.innerHTML = `<option value="">Todas</option>` + cats.map((c) => `<option value="${c}">${c}</option>`).join("");
+  bulkSel.innerHTML = `<option value="">Todos</option>` + cats.map((c) => `<option value="${c}">${c}</option>`).join("");
   filterSel.value = cats.includes(prevFilter) ? prevFilter : "";
   bulkSel.value = cats.includes(prevBulk) ? prevBulk : "";
 }
@@ -1228,7 +1544,7 @@ function renderPricing() {
   document.getElementById("pricing-avg-margin").textContent = `${avgMargin}%`;
   document.getElementById("pricing-sale-value").textContent = fmtCOP(saleValue);
   document.getElementById("pricing-potential-profit").textContent = fmtCOP(Math.max(0, saleValue - costValue));
-  document.getElementById("pricing-low-margin-count").textContent = `${lowMarginCount} productos con margen menor al 25%`;
+  document.getElementById("pricing-low-margin-count").textContent = `${lowMarginCount} margen < 25%`;
 
   const filtered = state.products.filter((p) => {
     const matchText = p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term);
@@ -1245,7 +1561,7 @@ function renderPricing() {
         const cls = margin < 25 ? "badge-warn" : "badge-ok";
         return `<tr>
           <td><code>${p.sku}</code></td>
-          <td><strong>${p.name}</strong><div class="muted">${p.category || "-"} · ${p.unit}</div></td>
+          <td><strong>${formatCatalogLabel(p.name)}</strong><div class="muted">${formatCatalogLabel(p.category || "-")} · ${formatUnitFullName(p.unit)}</div></td>
           <td><input type="number" min="0" step="100" class="input price-input" id="cost-${p.id}" value="${cost}" oninput="previewRowMargin(${p.id})" /></td>
           <td><input type="number" min="0" step="100" class="input price-input" id="sale-${p.id}" value="${sale}" oninput="previewRowMargin(${p.id})" /></td>
           <td id="profit-${p.id}"><strong>${fmtCOP(profit)}</strong></td>
@@ -1253,7 +1569,7 @@ function renderPricing() {
           <td><button type="button" class="btn btn-outline btn-sm" onclick="saveProductPrice(${p.id})">Guardar</button></td>
         </tr>`;
       }).join("")
-    : `<tr><td colspan="7" class="muted">No hay productos que coincidan con el filtro.</td></tr>`;
+    : `<tr><td colspan="7" class="muted">Sin resultados.</td></tr>`;
 }
 
 window.previewRowMargin = (id) => {
@@ -1273,41 +1589,99 @@ window.saveProductPrice = async (id) => {
   const sale = Number(document.getElementById(`sale-${id}`)?.value || 0);
   try {
     await apiPost("update_product_price", { product_id: id, cost_price: cost, sale_price: sale });
-    showToast("Precios actualizados correctamente");
+    showToast("Guardado");
     await refreshView("pricing");
   } catch (err) {
     showToast(err.message, "error");
   }
 };
 
-// ---------- POS ----------
-function renderPosCategories() {
-  const bar = document.getElementById("pos-category-bar");
-  if (!bar) return;
+// ---------- POS (MATRIZ POR CATEGORÍA Y PRESENTACIÓN) ----------
+function buildCatalogGroups(products) {
+  const allCatsMap = new Map();
+  let totalLowCount = 0;
+  let totalOutCount = 0;
 
-  const countsByCat = {};
-  state.products.forEach((p) => {
-    const cat = String(p.category || "General").trim() || "General";
-    countsByCat[cat] = (countsByCat[cat] || 0) + 1;
+  products.forEach((p) => {
+    const stock = Number(p.stock || 0);
+    if (stock <= 0) totalOutCount += 1;
+    else if (stock < INV_LOW_THRESHOLD) totalLowCount += 1;
+
+    const catRaw = String(p.category || "General").trim() || "General";
+    const catKey = catRaw.toUpperCase();
+    if (!allCatsMap.has(catKey)) {
+      allCatsMap.set(catKey, { key: catKey, label: catRaw, productsMap: new Map(), unitsSet: new Set() });
+    }
+    const catObj = allCatsMap.get(catKey);
+    const unitLabel = String(p.unit || "Unidad").trim() || "Unidad";
+    catObj.unitsSet.add(unitLabel);
+
+    const prodNameRaw = String(p.name || "").trim() || "(Sin nombre)";
+    const prodKey = prodNameRaw.toLowerCase();
+    if (!catObj.productsMap.has(prodKey)) {
+      catObj.productsMap.set(prodKey, {
+        name: formatCatalogLabel(prodNameRaw),
+        rawName: prodNameRaw,
+        variants: new Map(),
+        allItems: [],
+      });
+    }
+    const prodObj = catObj.productsMap.get(prodKey);
+    prodObj.variants.set(unitLabel, p);
+    prodObj.allItems.push(p);
   });
 
-  const cats = Object.keys(countsByCat).sort((a, b) => a.localeCompare(b, "es"));
-  if (state.posCategory !== "ALL" && !cats.includes(state.posCategory)) {
+  const sortedCats = [...allCatsMap.values()].sort((a, b) => a.label.localeCompare(b.label, "es"));
+  const totalUniqueProducts = sortedCats.reduce((acc, c) => acc + c.productsMap.size, 0);
+  return { allCatsMap, sortedCats, totalUniqueProducts, totalPresentations: products.length, totalLowCount, totalOutCount };
+}
+
+function renderPosCategories() {
+  const bar = document.getElementById("pos-category-bar");
+  const summaryMeta = document.getElementById("pos-summary-meta");
+  if (!bar) return;
+
+  const { allCatsMap, sortedCats, totalUniqueProducts, totalPresentations, totalLowCount, totalOutCount } = buildCatalogGroups(state.products);
+
+  if (summaryMeta) {
+    summaryMeta.textContent = `${totalUniqueProducts} ${totalUniqueProducts === 1 ? "producto" : "productos"} · ${totalPresentations} ${totalPresentations === 1 ? "presentación" : "presentaciones"}`;
+  }
+
+  if (state.posCategory !== "ALL" && !allCatsMap.has(state.posCategory)) {
     state.posCategory = "ALL";
   }
 
-  const buttons = [
-    `<button type="button" class="pos-cat-btn ${state.posCategory === "ALL" ? "active" : ""}" onclick="selectPosCategory('ALL')">Todos <span class="pos-cat-count">${state.products.length}</span></button>`,
-    ...cats.map((cat) => {
-      const safe = cat.replace(/'/g, "\\'");
-      return `<button type="button" class="pos-cat-btn ${state.posCategory === cat ? "active" : ""}" onclick="selectPosCategory('${safe}')">${cat} <span class="pos-cat-count">${countsByCat[cat]}</span></button>`;
+  const escAttr = (v) => String(v).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const isTodosActive = state.posCategory === "ALL" && state.posStatus === "ALL";
+  const catButtonsHtml = [
+    `<button type="button" class="inv-pill-btn ${isTodosActive ? "active" : ""}" onclick="selectPosCategory('ALL')">Todos <span class="inv-pill-count">${totalUniqueProducts}</span></button>`,
+    ...sortedCats.map((c) => {
+      const active = state.posCategory === c.key;
+      return `<button type="button" class="inv-pill-btn ${active ? "active" : ""}" onclick="selectPosCategory('${escAttr(c.key)}')">${formatCatalogLabel(c.label)} <span class="inv-pill-count">${c.productsMap.size}</span></button>`;
     }),
-  ];
-  bar.innerHTML = buttons.join("");
+  ].join("");
+
+  const statusButtonsHtml = `
+    <span class="inv-filter-divider" aria-hidden="true"></span>
+    <button type="button" class="inv-pill-btn inv-status-pill ${state.posStatus === "LOW" ? "active-low" : ""}" onclick="togglePosStatus('LOW')">
+      <i class="inv-dot dot-low"></i>Stock bajo <span class="inv-pill-count">${totalLowCount}</span>
+    </button>
+    <button type="button" class="inv-pill-btn inv-status-pill ${state.posStatus === "OUT" ? "active-out" : ""}" onclick="togglePosStatus('OUT')">
+      <i class="inv-dot dot-out"></i>Agotado <span class="inv-pill-count">${totalOutCount}</span>
+    </button>
+  `;
+  bar.innerHTML = catButtonsHtml + statusButtonsHtml;
 }
 
 window.selectPosCategory = (cat) => {
   state.posCategory = cat;
+  if (cat === "ALL") state.posStatus = "ALL";
+  renderPosCategories();
+  renderPosProducts();
+};
+
+window.togglePosStatus = (status) => {
+  state.posStatus = state.posStatus === status ? "ALL" : status;
   renderPosCategories();
   renderPosProducts();
 };
@@ -1333,59 +1707,119 @@ function getUnitBadgeClass(unit) {
 }
 
 function renderPosProducts() {
-  const term = (document.getElementById("pos-search").value || "").toLowerCase().trim();
-  const soldCounts = getSoldCounts();
-
-  const filtered = state.products
-    .filter((p) => {
-      const cat = String(p.category || "General").trim() || "General";
-      const matchCat = state.posCategory === "ALL" || cat === state.posCategory;
-      const matchText =
-        !term ||
-        p.name.toLowerCase().includes(term) ||
-        p.sku.toLowerCase().includes(term) ||
-        (p.unit || "").toLowerCase().includes(term) ||
-        cat.toLowerCase().includes(term);
-      return matchCat && matchText;
-    })
-    .sort((a, b) => {
-      const aHasStock = Number(a.stock) > 0 ? 1 : 0;
-      const bHasStock = Number(b.stock) > 0 ? 1 : 0;
-      if (bHasStock !== aHasStock) return bHasStock - aHasStock;
-      const nameDiff = String(a.name || "").trim().localeCompare(String(b.name || "").trim(), "es", { sensitivity: "base" });
-      if (nameDiff !== 0) return nameDiff;
-      const volDiff = parseUnitVolumeMl(a.unit) - parseUnitVolumeMl(b.unit);
-      if (volDiff !== 0) return volDiff;
-      return String(a.unit || "").localeCompare(String(b.unit || ""), "es", { numeric: true });
-    });
-
   const container = document.getElementById("pos-products");
-  if (!filtered.length) {
-    container.innerHTML = `<p class="muted">No hay productos en este agrupador o búsqueda.</p>`;
-    return;
-  }
+  if (!container) return;
 
-  container.innerHTML = filtered.map((p) => {
-    const sold = getProductSoldCount(p, soldCounts);
-    const soldHtml = sold > 0 ? `<span class="pos-item-dot">·</span><span class="pos-item-sold">${sold} vend.</span>` : "";
-    const displayName = (p.name || "").trim() || "(Sin nombre)";
-    const unitCls = getUnitBadgeClass(p.unit);
-    return `
-    <button type="button" class="pos-item-card ${Number(p.stock) <= 0 ? "out" : ""}" onclick="addToCart(${p.id})" title="${displayName} · ${p.unit} · SKU ${p.sku}" ${Number(p.stock) <= 0 ? "disabled" : ""}>
-      <div class="pos-item-top">
-        <span class="pos-item-name">${displayName}</span>
-      </div>
-      <div class="pos-item-bottom">
-        <div class="pos-item-meta">
-          <span class="pos-item-unit ${unitCls}">${p.unit}</span>
-          <span class="pos-item-stock">Stk ${p.stock}</span>
-          ${soldHtml}
+  const term = (document.getElementById("pos-search")?.value || "").toLowerCase().trim();
+  const soldCounts = getSoldCounts();
+  const cartQtyById = new Map();
+  state.cart.forEach((c) => cartQtyById.set(Number(c.product_id), Number(c.quantity || 0)));
+
+  const { sortedCats } = buildCatalogGroups(state.products);
+
+  const sectionsHtml = sortedCats
+    .filter((c) => state.posCategory === "ALL" || c.key === state.posCategory)
+    .map((c) => {
+      const units = [...c.unitsSet].sort(compareInvUnits);
+      const hint = getInvCategoryHint(units);
+
+      const rows = [...c.productsMap.values()]
+        .filter((prod) => {
+          const matchesSearch =
+            !term ||
+            prod.rawName.toLowerCase().includes(term) ||
+            prod.name.toLowerCase().includes(term) ||
+            c.label.toLowerCase().includes(term) ||
+            prod.allItems.some(
+              (it) =>
+                String(it.sku || "").toLowerCase().includes(term) ||
+                String(it.unit || "").toLowerCase().includes(term) ||
+                formatUnitFullName(it.unit).toLowerCase().includes(term)
+            );
+          if (!matchesSearch) return false;
+          if (state.posStatus === "LOW") {
+            return prod.allItems.some((it) => Number(it.stock || 0) > 0 && Number(it.stock || 0) < INV_LOW_THRESHOLD);
+          }
+          if (state.posStatus === "OUT") {
+            return prod.allItems.some((it) => Number(it.stock || 0) <= 0);
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const soldA = a.allItems.reduce((acc, it) => acc + getProductSoldCount(it, soldCounts), 0);
+          const soldB = b.allItems.reduce((acc, it) => acc + getProductSoldCount(it, soldCounts), 0);
+          if (soldB !== soldA) return soldB - soldA;
+          return a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+        });
+
+      if (!rows.length) return "";
+
+      const colHeadersHtml = units
+        .map((u, idx) => `<div class="inv-col-head"><span class="inv-unit-pill ${getInvPillClass(u, idx, units.length)}">${formatUnitFullName(u)}</span></div>`)
+        .join("");
+
+      const rowsHtml = rows
+        .map((prod) => {
+          const totalStock = prod.allItems.reduce((acc, it) => acc + Number(it.stock || 0), 0);
+          const isSingleUnitCat = units.length === 1 && prod.allItems.length === 1;
+          const subLine = isSingleUnitCat
+            ? (prod.allItems[0].sku ? `SKU ${prod.allItems[0].sku}` : "")
+            : `${fmtNumCO(totalStock)} u en total`;
+
+          const cellsHtml = units
+            .map((u) => {
+              const item = prod.variants.get(u);
+              if (!item) return `<div class="inv-cell-empty">—</div>`;
+
+              const stock = Number(item.stock || 0);
+              const isOut = stock <= 0;
+              const isLow = !isOut && stock < INV_LOW_THRESHOLD;
+              const inCartQty = cartQtyById.get(Number(item.id)) || 0;
+              const dimmed =
+                (state.posStatus === "LOW" && !isLow) ||
+                (state.posStatus === "OUT" && !isOut);
+
+              const stockHtml = isOut
+                ? `<span class="inv-cell-stock is-out"><i class="inv-dot dot-out"></i>Agotado</span>`
+                : isLow
+                  ? `<span class="inv-cell-stock is-low"><i class="inv-dot dot-low"></i>${fmtNumCO(stock)} u</span>`
+                  : `<span class="inv-cell-stock">${fmtNumCO(stock)} u</span>`;
+
+              const cartTag = inCartQty > 0 ? `<span class="pos-cell-qty">×${inCartQty}</span>` : "";
+              const tooltip = `${prod.name} · ${formatUnitFullName(u)} · SKU ${item.sku} · ${fmtCOP(item.sale_price)} (clic para agregar)`;
+              return `<button type="button" class="inv-cell-btn pos-cell-btn ${isOut ? "is-out" : ""} ${inCartQty > 0 ? "in-cart" : ""} ${dimmed ? "is-dimmed" : ""}" onclick="addToCart(${item.id})" title="${tooltip}" ${isOut ? "disabled" : ""}>
+                ${cartTag}
+                <span class="inv-cell-price"><span class="inv-curr">$</span>${fmtNumCO(item.sale_price)}</span>
+                ${stockHtml}
+              </button>`;
+            })
+            .join("");
+
+          return `<div class="inv-grid-row inv-prod-row" style="--inv-cols:${units.length}">
+            <div class="inv-prod-info">
+              <strong class="inv-prod-name">${prod.name}</strong>
+              ${subLine ? `<span class="inv-prod-sub">${subLine}</span>` : ""}
+            </div>
+            ${cellsHtml}
+          </div>`;
+        })
+        .join("");
+
+      return `<div class="inv-cat-block">
+        <div class="inv-grid-row inv-cat-head" style="--inv-cols:${units.length}">
+          <div class="inv-cat-title">
+            <span>${c.label.toUpperCase()}</span>
+            ${hint ? `<span class="inv-cat-hint">· ${hint}</span>` : ""}
+          </div>
+          ${colHeadersHtml}
         </div>
-        <span class="pos-item-price">${fmtCOP(p.sale_price)}</span>
-      </div>
-    </button>
-  `;
-  }).join("");
+        <div class="inv-cat-rows">${rowsHtml}</div>
+      </div>`;
+    })
+    .filter(Boolean)
+    .join("");
+
+  container.innerHTML = sectionsHtml || `<div class="inv-matrix-empty">Sin resultados para este filtro.</div>`;
 }
 
 window.addToCart = (id) => {
@@ -1393,13 +1827,13 @@ window.addToCart = (id) => {
   if (!prod || Number(prod.stock) <= 0) return;
   const ex = state.cart.find((c) => Number(c.product_id) === Number(id));
   if (ex) {
-    if (ex.quantity + 1 > Number(prod.stock)) return showToast(`No hay más stock de ${prod.name} (${prod.unit})`, "error");
+    if (ex.quantity + 1 > Number(prod.stock)) return showToast(`No hay más stock de ${formatCatalogLabel(prod.name)} (${formatUnitFullName(prod.unit)})`, "error");
     ex.quantity += 1;
   } else {
     state.cart.push({
       product_id: Number(prod.id),
       sku: prod.sku,
-      name: `${prod.name} · ${prod.unit}`,
+      name: `${formatCatalogLabel(prod.name)} · ${formatUnitFullName(prod.unit)}`,
       unit_price: Number(prod.sale_price),
       quantity: 1,
       max: Number(prod.stock),
@@ -1503,8 +1937,8 @@ function renderCart() {
         )
         .join("")
     : `<div class="cart-empty">
-        <img src="./assets/hc-cart.gif" alt="Mascota HouseClean señalando el catálogo" class="cart-empty-mascot" draggable="false" />
-        <span>Selecciona productos del catálogo para llenar el carrito.</span>
+        <img src="./assets/hc-cart.gif" alt="House Clean" class="cart-empty-mascot" draggable="false" />
+        <span>Agrega productos</span>
       </div>`;
 
   const subtotal = state.cart.reduce((a, c) => a + c.unit_price * c.quantity, 0);
@@ -1519,8 +1953,11 @@ function renderCart() {
     mobileBar.classList.toggle("hidden", state.cart.length === 0);
     const barTxt = document.getElementById("mobile-cart-bar-text");
     const barTot = document.getElementById("mobile-cart-bar-total");
-    if (barTxt) barTxt.textContent = `Ver carrito (${totalUnits} ${totalUnits === 1 ? "ud" : "uds"})`;
+    if (barTxt) barTxt.textContent = `Carrito (${totalUnits})`;
     if (barTot) barTot.textContent = fmtCOP(total);
+  }
+  if (state.currentView === "pos" && state.products.length) {
+    renderPosProducts();
   }
 }
 
@@ -1534,7 +1971,7 @@ async function loadSalesHistory() {
         const cls = s.status === "PAGADA" ? "badge-ok" : "badge-warn";
         return `<tr><td><strong>${s.receipt_number}</strong></td><td>${s.created_at}</td><td>${s.customer_name}</td><td>${itemsTxt}</td><td>${s.payment_method}</td><td><span class="badge ${cls}">${s.status}</span></td><td><strong>${fmtCOP(s.total)}</strong></td></tr>`;
       }).join("")
-    : `<tr><td colspan="7" class="muted">Sin ventas registradas todavía.</td></tr>`;
+    : `<tr><td colspan="7" class="muted">Sin ventas.</td></tr>`;
 }
 
 // ---------- CLIENTES Y PROVEEDORES ----------
@@ -1551,7 +1988,7 @@ function renderCustomers() {
   );
   document.getElementById("customers-body").innerHTML = filtered.length
     ? filtered.map((c) => `<tr><td><strong>${c.name}</strong></td><td>${c.document || "-"}</td><td>${c.phone || "-"}</td><td>${c.address || "-"}</td><td>${c.notes || "-"}</td></tr>`).join("")
-    : `<tr><td colspan="5" class="muted">Sin clientes registrados.</td></tr>`;
+    : `<tr><td colspan="5" class="muted">Sin clientes.</td></tr>`;
 }
 
 async function loadSuppliers() {
@@ -1566,7 +2003,7 @@ function renderSuppliers() {
   );
   document.getElementById("suppliers-body").innerHTML = filtered.length
     ? filtered.map((s) => `<tr><td><strong>${s.name}</strong></td><td>${s.contact || "-"}</td><td>${s.phone || "-"}</td><td>${s.email || "-"}</td><td>${s.notes || "-"}</td></tr>`).join("")
-    : `<tr><td colspan="5" class="muted">Sin proveedores registrados.</td></tr>`;
+    : `<tr><td colspan="5" class="muted">Sin proveedores.</td></tr>`;
 }
 
 // ============================================================================
@@ -1610,22 +2047,38 @@ document.getElementById("btn-refresh").addEventListener("click", () => {
   refreshView();
 });
 document.getElementById("hero-mascot-btn")?.addEventListener("click", () => {
-  showCelebrateToast("¡HouseClean ERP listo!", "Inventario sincronizado en vivo con 001.Inventario");
+  showCelebrateToast("House Clean", "Inventario sincronizado");
 });
 const posSearchEl = document.getElementById("pos-search");
 const posSearchClearBtn = document.getElementById("btn-clear-pos-search");
+const posSearchKbd = document.getElementById("pos-search-kbd");
 posSearchEl.addEventListener("input", () => {
-  posSearchClearBtn?.classList.toggle("hidden", !posSearchEl.value);
+  const hasVal = Boolean(posSearchEl.value);
+  posSearchClearBtn?.classList.toggle("hidden", !hasVal);
+  posSearchKbd?.classList.toggle("hidden", hasVal);
   renderPosProducts();
 });
 posSearchClearBtn?.addEventListener("click", () => {
   posSearchEl.value = "";
   posSearchClearBtn.classList.add("hidden");
+  posSearchKbd?.classList.remove("hidden");
   renderPosProducts();
   posSearchEl.focus();
 });
 document.getElementById("pos-discount").addEventListener("input", renderCart);
 document.getElementById("inv-search").addEventListener("input", renderInventory);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (document.activeElement?.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (state.currentView === "inventory") {
+    e.preventDefault();
+    document.getElementById("inv-search")?.focus();
+  } else if (state.currentView === "pos") {
+    e.preventDefault();
+    document.getElementById("pos-search")?.focus();
+  }
+});
 document.getElementById("customers-search").addEventListener("input", renderCustomers);
 document.getElementById("suppliers-search").addEventListener("input", renderSuppliers);
 document.getElementById("pricing-search").addEventListener("input", renderPricing);
@@ -1650,7 +2103,7 @@ function renderReturnSalesList() {
   });
 
   if (!filtered.length) {
-    list.innerHTML = `<div class="return-empty muted">No se encontraron ventas para devolver.</div>`;
+    list.innerHTML = `<div class="return-empty muted">Sin ventas.</div>`;
     return;
   }
 
@@ -1672,10 +2125,10 @@ function renderReturnSalesList() {
         <div class="return-sale-items">${itemsTxt}</div>
         ${
           isReturned
-            ? `<div class="return-sale-note">Esta venta ya fue devuelta y su stock fue restaurado.</div>`
+            ? `<div class="return-sale-note">Venta anulada.</div>`
             : `<div class="return-sale-actions">
-                <button type="button" class="btn btn-sm btn-primary" onclick="processSaleReturn(${s.id}, true)">Corregir en carrito</button>
-                <button type="button" class="btn btn-sm btn-outline" onclick="processSaleReturn(${s.id}, false)">Solo devolver</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="processSaleReturn(${s.id}, true)">Corregir</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="processSaleReturn(${s.id}, false)">Devolver</button>
               </div>`
         }
       </div>`;
@@ -1702,8 +2155,8 @@ window.processSaleReturn = async (saleId, loadIntoCart) => {
   const sale = cachedReturnSales.find((s) => Number(s.id) === Number(saleId));
   if (!sale) return;
   const msg = loadIntoCart
-    ? `¿Devolver la venta ${sale.receipt_number} (${fmtCOP(sale.total)}) para restaurar el stock y cargarla al carrito para corregirla?`
-    : `¿Anular la venta ${sale.receipt_number} (${fmtCOP(sale.total)}) y devolver el stock al inventario?`;
+    ? `¿Devolver ${sale.receipt_number} (${fmtCOP(sale.total)}) y cargar al carrito?`
+    : `¿Anular ${sale.receipt_number} (${fmtCOP(sale.total)}) y restaurar stock?`;
   if (!window.confirm(msg)) return;
 
   try {
@@ -1721,7 +2174,7 @@ window.processSaleReturn = async (saleId, loadIntoCart) => {
         state.cart.push({
           product_id: prod.id,
           sku: prod.sku,
-          name: `${prod.name} · ${prod.unit}`,
+          name: `${formatCatalogLabel(prod.name)} · ${formatUnitFullName(prod.unit)}`,
           unit_price: prod.sale_price,
           quantity: Math.min(Number(it.quantity), maxStock),
           max: maxStock,
@@ -1743,17 +2196,17 @@ window.processSaleReturn = async (saleId, loadIntoCart) => {
       const banner = document.getElementById("pos-editing-banner");
       const bannerTxt = document.getElementById("pos-editing-text");
       if (banner && bannerTxt) {
-        bannerTxt.textContent = `Corrigiendo ${sale.receipt_number} · stock restaurado, ajusta y confirma`;
+        bannerTxt.textContent = `Corrigiendo ${sale.receipt_number}`;
         banner.classList.remove("hidden");
       }
 
       renderCart();
       closeReturnModal();
-      showToast(`Venta ${sale.receipt_number} devuelta al carrito para corregir`, "success");
+      showToast(`${sale.receipt_number} en carrito`, "success");
     } else {
       cachedReturnSales = await apiGet("sales");
       renderReturnSalesList();
-      showToast(`Devolución ${sale.receipt_number} aplicada y stock restaurado`, "success");
+      showToast(`Devolución ${sale.receipt_number} aplicada`, "success");
     }
   } catch (err) {
     showToast(err.message || "Error al procesar devolución", "error");
@@ -1829,7 +2282,7 @@ document.getElementById("form-bulk-price").addEventListener("submit", async (e) 
   try {
     const res = await apiPost("bulk_update_prices", { category, percent });
     document.getElementById("bulk-percent").value = "";
-    showToast(`Precios actualizados (${res.updated || 0} productos)`);
+    showToast(`Actualizados: ${res.updated || 0}`);
     await refreshView("pricing");
   } catch (err) {
     showToast(err.message, "error");
@@ -1841,7 +2294,7 @@ document.getElementById("btn-complete-sale").addEventListener("click", async () 
   if (!state.cart.length) return showToast("Agrega al menos un producto", "error");
   const btn = document.getElementById("btn-complete-sale");
   btn.disabled = true;
-  btn.textContent = "Guardando venta...";
+  btn.textContent = "Guardando...";
   try {
     const res = await apiPost("create_sale", {
       customer_id: Number(document.getElementById("pos-customer").value) || null,
@@ -1852,14 +2305,14 @@ document.getElementById("btn-complete-sale").addEventListener("click", async () 
     state.cart = [];
     document.getElementById("pos-discount").value = 0;
     document.getElementById("pos-editing-banner")?.classList.add("hidden");
-    const syncedTxt = isLiveMode() ? "Stock descontado en 001.Inventario" : "Venta guardada en local";
-    showCelebrateToast(`Venta ${res.receipt_number} · ${fmtCOP(res.total)}`, syncedTxt);
+    const syncedTxt = isLiveMode() ? "Stock actualizado" : "Guardado local";
+    showCelebrateToast(`${res.receipt_number} · ${fmtCOP(res.total)}`, syncedTxt);
     await refreshView("pos");
   } catch (err) {
     showToast(err.message, "error");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Confirmar venta";
+    btn.textContent = "Confirmar";
   }
 });
 
@@ -1890,7 +2343,7 @@ document.getElementById("form-movement").addEventListener("submit", async (e) =>
       register_cash_expense: fd.get("register_cash_expense") === "on",
     });
     e.target.reset();
-    showToast("Movimiento registrado en Kardex");
+    showToast("Movimiento guardado");
     await refreshView("inventory");
   } catch (err) { showToast(err.message, "error"); }
 });
@@ -1905,7 +2358,7 @@ document.getElementById("form-cash").addEventListener("submit", async (e) => {
       description: fd.get("description"),
     });
     e.target.reset();
-    showToast("Movimiento de caja registrado");
+    showToast("Movimiento guardado");
     await refreshView("dashboard");
   } catch (err) { showToast(err.message, "error"); }
 });
@@ -1982,6 +2435,12 @@ document.querySelectorAll('[data-action="logout"]').forEach((btn) => {
   });
 });
 
+document.querySelectorAll('[data-action="toggle-theme"]').forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyTheme(getActiveTheme() === "dark" ? "light" : "dark");
+  });
+});
+
 // ============================================================================
 // EFECTO ANTIGRAVITY: PUNTOS QUE SOLO APARECEN AL PASAR EL CURSOR (TRAIL)
 // ============================================================================
@@ -1992,23 +2451,25 @@ function createAntigravityField(canvasId, options) {
   if (!ctx) return null;
 
   const spacing = options.spacing || 26;
-  const radius = options.radius || 155;
-  const force = options.force || 22;
-  const minSize = options.minSize || 0.7;
+  const radius = options.radius || 165;
+  const force = options.force || 24;
+  const minSize = options.minSize || 0.75;
   const maxSize = options.maxSize || 3.0;
-  const baseColor = options.baseColor || [167, 243, 208];
-  const activeColor = options.activeColor || [74, 222, 128];
-  const activeAlpha = options.activeAlpha || 0.92;
+  const getPalette = options.getPalette || (() => ({
+    baseColor: options.baseColor || [110, 231, 183],
+    activeColor: options.activeColor || [250, 250, 250],
+    activeAlpha: options.activeAlpha || 0.9,
+  }));
 
   let width = 0;
   let height = 0;
   let dots = [];
   const pointer = { x: -9999, y: -9999, active: false, lastMove: 0 };
-  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    if (Math.abs(rect.width - width) < 1 && Math.abs(rect.height - height) < 1 && dots.length > 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = rect.width;
     height = rect.height;
@@ -2034,6 +2495,7 @@ function createAntigravityField(canvasId, options) {
   function updatePointer(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    if (Math.abs(rect.width - width) > 2 || Math.abs(rect.height - height) > 2) resize();
     pointer.x = clientX - rect.left;
     pointer.y = clientY - rect.top;
     pointer.lastMove = performance.now();
@@ -2044,6 +2506,7 @@ function createAntigravityField(canvasId, options) {
       pointer.y <= rect.height + radius;
   }
 
+  window.addEventListener("pointermove", (e) => updatePointer(e.clientX, e.clientY), { passive: true });
   window.addEventListener("mousemove", (e) => updatePointer(e.clientX, e.clientY), { passive: true });
   window.addEventListener("touchmove", (e) => {
     if (e.touches && e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
@@ -2052,10 +2515,16 @@ function createAntigravityField(canvasId, options) {
   window.addEventListener("touchend", () => { pointer.active = false; });
   window.addEventListener("resize", resize, { passive: true });
 
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(canvas);
+  }
+
   function step() {
     if (canvas.getClientRects().length > 0 && width > 0 && height > 0) {
       ctx.clearRect(0, 0, width, height);
-      const recentlyMoved = pointer.active && performance.now() - pointer.lastMove < 1400;
+      const recentlyMoved = pointer.active && performance.now() - pointer.lastMove < 1600;
+      const { baseColor, activeColor, activeAlpha } = getPalette();
 
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
@@ -2063,7 +2532,7 @@ function createAntigravityField(canvasId, options) {
         let targetY = d.oy;
         let influence = 0;
 
-        if (!reducedMotion && recentlyMoved) {
+        if (recentlyMoved) {
           const dx = d.ox - pointer.x;
           const dy = d.oy - pointer.y;
           const dist = Math.hypot(dx, dy);
@@ -2080,9 +2549,9 @@ function createAntigravityField(canvasId, options) {
 
         // Glow solo aparece donde pasa el cursor y se desvanece suavemente al alejarse
         if (influence > d.glow) {
-          d.glow += (influence - d.glow) * 0.35;
+          d.glow += (influence - d.glow) * 0.38;
         } else {
-          d.glow *= 0.90;
+          d.glow *= 0.91;
         }
 
         if (d.glow < 0.015 && Math.abs(d.x - d.ox) < 0.15 && Math.abs(d.y - d.oy) < 0.15) {
@@ -2122,34 +2591,37 @@ function createAntigravityField(canvasId, options) {
 
 const agFields = [
   createAntigravityField("ag-login-canvas", {
-    spacing: 26,
-    radius: 175,
-    force: 26,
-    minSize: 0.8,
-    maxSize: 3.3,
-    baseColor: [244, 245, 240],
-    activeColor: [255, 255, 255],
-    activeAlpha: 0.92,
+    spacing: 25,
+    radius: 195,
+    force: 28,
+    minSize: 0.9,
+    maxSize: 3.4,
+    getPalette: () =>
+      getActiveTheme() === "dark"
+        ? { baseColor: [52, 211, 153], activeColor: [250, 250, 250], activeAlpha: 0.95 }
+        : { baseColor: [244, 245, 240], activeColor: [255, 255, 255], activeAlpha: 0.92 },
   }),
   createAntigravityField("ag-hero-canvas", {
     spacing: 24,
-    radius: 155,
-    force: 22,
-    minSize: 0.7,
-    maxSize: 2.9,
-    baseColor: [167, 243, 208],
-    activeColor: [255, 255, 255],
-    activeAlpha: 0.92,
+    radius: 175,
+    force: 24,
+    minSize: 0.8,
+    maxSize: 3.1,
+    getPalette: () =>
+      getActiveTheme() === "dark"
+        ? { baseColor: [52, 211, 153], activeColor: [250, 250, 250], activeAlpha: 0.92 }
+        : { baseColor: [167, 243, 208], activeColor: [255, 255, 255], activeAlpha: 0.92 },
   }),
   createAntigravityField("ag-page-canvas", {
     spacing: 26,
-    radius: 150,
-    force: 20,
-    minSize: 0.7,
-    maxSize: 2.8,
-    baseColor: [14, 74, 61],
-    activeColor: [31, 130, 108],
-    activeAlpha: 0.72,
+    radius: 170,
+    force: 22,
+    minSize: 0.8,
+    maxSize: 2.7,
+    getPalette: () =>
+      getActiveTheme() === "dark"
+        ? { baseColor: [16, 185, 129], activeColor: [167, 243, 208], activeAlpha: 0.62 }
+        : { baseColor: [14, 74, 61], activeColor: [31, 130, 108], activeAlpha: 0.68 },
   }),
 ];
 

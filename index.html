@@ -1,20 +1,35 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0e4a3d" />
-  <title>HouseClean ERP — Gestión de Local de Aseo</title>
+  <meta name="theme-color" content="#09090b" />
+  <title>House Clean</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="manifest" href="./manifest.json?v=15" />
-  <link rel="stylesheet" href="./styles.css?v=28" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="./manifest.json?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=36" />
 </head>
 <body>
-  <!-- PORTADA: INICIO DE SESIÓN (PÓSTER IZQ. + LOGIN CENTRAL + PÓSTER DER.) -->
+  <!-- PORTADA: INICIO DE SESIÓN (LAUNCH UI EMERALD × HOUSE CLEAN) -->
   <div id="login-screen" class="login-screen">
     <canvas id="ag-login-canvas" class="ag-canvas" aria-hidden="true"></canvas>
+    <div class="login-ambient-glow" aria-hidden="true"></div>
+
+    <div class="login-topbar">
+      <div class="login-topbar-actions">
+        <span class="launch-status-pill"><span class="launch-status-dot"></span>En línea</span>
+        <button type="button" class="icon-circle-btn theme-toggle-btn" data-action="toggle-theme" aria-label="Cambiar tema" title="Cambiar tema">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
 
     <div class="login-side login-side-left" aria-hidden="true">
       <div class="login-side-card login-poster-card" id="login-poster-card" data-tilt-base="-6">
@@ -27,15 +42,13 @@
       <div class="login-card-inner">
         <div class="login-header">
           <div class="login-brand-hero">
-            <img src="./assets/hc-perched.gif" alt="Mascota House Clean" class="login-perched-gif" draggable="false" />
+            <img src="./assets/hc-perched.gif" alt="House Clean" class="login-perched-gif" draggable="false" />
             <div class="login-brand-lockup">
               <h1 class="login-brand-title">House Clean</h1>
-              <span class="login-brand-badge">ERP</span>
             </div>
           </div>
           <div class="login-welcome">
-            <h2>Bienvenido de nuevo</h2>
-            <p>Ingresa tus credenciales para acceder al panel.</p>
+            <h2>Iniciar sesión</h2>
           </div>
         </div>
 
@@ -51,7 +64,7 @@
                 type="text"
                 id="login-user"
                 class="input"
-                placeholder="Ingresa tu usuario"
+                placeholder="Usuario"
                 autocomplete="username"
                 required
               />
@@ -69,7 +82,7 @@
                 type="password"
                 id="login-pass"
                 class="input"
-                placeholder="Ingresa tu contraseña"
+                placeholder="Contraseña"
                 autocomplete="current-password"
                 required
               />
@@ -84,15 +97,15 @@
 
           <label class="checkbox-row">
             <input type="checkbox" id="login-remember" />
-            <span>Mantener sesión iniciada en este equipo</span>
+            <span>Mantener sesión</span>
           </label>
 
           <div id="login-error" class="login-error hidden" role="alert">
-            Usuario o contraseña incorrectos.
+            Credenciales incorrectas.
           </div>
 
           <button type="submit" class="btn btn-primary btn-full login-submit">
-            <span>Iniciar sesión</span>
+            <span>Ingresar</span>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
             </svg>
@@ -103,14 +116,14 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
-          <span>HouseClean · Panel privado de administración</span>
+          <span>Acceso privado</span>
         </div>
       </div>
     </aside>
 
     <div class="login-side login-side-right" aria-hidden="true">
       <div class="login-side-card login-poster-card" id="login-mascot-card" data-tilt-base="6">
-        <img src="./assets/login-poster-welcome.jpg" alt="" class="login-poster-img" draggable="false" />
+        <img src="./assets/login-poster.jpg" alt="" class="login-poster-img" draggable="false" />
         <div class="poster-glare" aria-hidden="true"></div>
       </div>
     </div>
@@ -143,7 +156,7 @@
             <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
             <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
           </svg>
-          <span>Módulo de Ventas</span>
+          <span>Ventas</span>
         </button>
         <button class="nav-btn" data-view="inventory">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -172,7 +185,7 @@
             <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
             <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
           </svg>
-          <span>Gestión de Precios</span>
+          <span>Precios</span>
         </button>
         <button class="nav-btn" data-view="dashboard">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -190,7 +203,7 @@
             <polyline points="16 17 21 12 16 7" />
             <line x1="21" x2="9" y1="12" y2="12" />
           </svg>
-          <span>Cerrar sesión</span>
+          <span>Salir</span>
         </button>
       </div>
     </aside>
@@ -216,12 +229,12 @@
           </div>
 
           <nav class="top-nav" aria-label="Navegación principal">
-            <button class="nav-btn active" data-view="pos" title="Módulo de Ventas">
+            <button class="nav-btn active" data-view="pos" title="Ventas">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
                 <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
               </svg>
-              <span class="nav-label">Módulo de Ventas</span>
+              <span class="nav-label">Ventas</span>
             </button>
             <button class="nav-btn" data-view="inventory" title="Inventario">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -245,12 +258,12 @@
               </svg>
               <span class="nav-label">Proveedores</span>
             </button>
-            <button class="nav-btn" data-view="pricing" title="Gestión de Precios">
+            <button class="nav-btn" data-view="pricing" title="Precios">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
                 <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
               </svg>
-              <span class="nav-label">Gestión de Precios</span>
+              <span class="nav-label">Precios</span>
             </button>
             <button class="nav-btn" data-view="dashboard" title="Tablero">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -262,6 +275,14 @@
           </nav>
 
           <div class="top-user-area">
+            <button type="button" class="icon-circle-btn theme-toggle-btn" data-action="toggle-theme" aria-label="Cambiar tema" title="Cambiar tema">
+              <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+              <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            </button>
             <button id="btn-refresh" class="icon-pill-btn" aria-label="Actualizar datos" title="Actualizar datos">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
@@ -273,7 +294,7 @@
               <span class="user-avatar">AD</span>
               <div class="user-meta">
                 <strong>ADMIN</strong>
-                <span>Administrador</span>
+                <span>Admin</span>
               </div>
             </div>
             <button id="btn-logout" class="icon-circle-btn logout-circle" data-action="logout" aria-label="Cerrar sesión" title="Cerrar sesión">
@@ -289,13 +310,13 @@
         <!-- Fila 2: Saludo / Título de módulo y acciones rápidas -->
         <div class="hero-greeting-bar">
           <div class="hero-heading-wrap">
-            <button type="button" id="hero-mascot-btn" class="hero-mascot-btn" title="Mascota HouseClean (clic para celebrar)" aria-label="Mascota HouseClean">
-              <img id="hero-mascot-img" src="./assets/hc-wave.gif" alt="Mascota HouseClean" class="hero-mascot-gif" draggable="false" />
+            <button type="button" id="hero-mascot-btn" class="hero-mascot-btn" title="House Clean" aria-label="House Clean">
+              <img id="hero-mascot-img" src="./assets/hc-wave.gif" alt="House Clean" class="hero-mascot-gif" draggable="false" />
             </button>
             <div class="hero-heading">
-              <span id="hero-eyebrow" class="hero-eyebrow">HouseClean ERP</span>
-              <h2 id="view-title">Módulo de Ventas</h2>
-              <p id="view-subtitle" class="hero-subtitle">Punto de venta con descuento automático de inventario e ingreso a caja</p>
+              <span id="hero-eyebrow" class="hero-eyebrow">House Clean</span>
+              <h2 id="view-title">Ventas</h2>
+              <p id="view-subtitle" class="hero-subtitle"></p>
             </div>
           </div>
           <div class="hero-actions">
@@ -304,7 +325,7 @@
                 <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" />
                 <rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />
               </svg>
-              <span>Ver tablero</span>
+              <span>Tablero</span>
             </button>
             <button class="btn-hero-white" onclick="switchView('pos')">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -324,28 +345,42 @@
         <img src="./assets/hc-celebrate.gif" alt="Celebración HouseClean" class="celebrate-gif" draggable="false" />
         <div class="celebrate-text">
           <strong id="celebrate-title">Venta confirmada</strong>
-          <span id="celebrate-sub">Stock actualizado en 001.Inventario</span>
+          <span id="celebrate-sub">Stock actualizado</span>
         </div>
       </div>
 
       <!-- 1. VIEW: MÓDULO DE VENTAS (POS) -->
       <section id="view-pos" class="view active">
         <div class="pos-grid">
-          <!-- Columna izquierda: Catálogo buscable -->
+          <!-- Columna izquierda: Catálogo en matriz por categoría y presentación -->
           <div class="pos-left">
             <div class="card card-elevated pos-catalog-card">
-              <div class="card-header pos-catalog-head">
-                <h3>Catálogo</h3>
+              <div class="inv-catalog-head pos-catalog-head">
+                <div class="inv-title-group">
+                  <h3>Catálogo</h3>
+                  <span id="pos-summary-meta" class="inv-summary-meta">0 productos · 0 presentaciones</span>
+                </div>
                 <div class="pos-search-wrap">
-                  <svg class="pos-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="inv-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
                   </svg>
-                  <input type="text" id="pos-search" class="input pos-search-input" placeholder="Buscar producto, presentación (1L, 3.8L) o SKU..." autocomplete="off" />
+                  <input type="text" id="pos-search" class="input inv-search-input pos-search-input" placeholder="Buscar producto o SKU..." autocomplete="off" />
+                  <kbd class="inv-search-kbd pos-search-kbd" id="pos-search-kbd" aria-hidden="true">/</kbd>
                   <button type="button" id="btn-clear-pos-search" class="pos-search-clear hidden" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">✕</button>
                 </div>
               </div>
-              <div id="pos-category-bar" class="pos-cat-bar" role="group" aria-label="Filtrar por agrupador"></div>
-              <div id="pos-products" class="pos-products-grid"></div>
+              <div id="pos-category-bar" class="inv-filter-bar pos-cat-bar" role="group" aria-label="Filtrar catálogo"></div>
+              <div class="inv-matrix-scroll">
+                <div id="pos-products" class="inv-matrix pos-matrix"></div>
+              </div>
+              <div class="inv-matrix-footer pos-matrix-footer">
+                <div class="inv-legend">
+                  <span><i class="inv-dot dot-low"></i>Bajo (&lt; 20 u)</span>
+                  <span><i class="inv-dot dot-out"></i>Agotado</span>
+                  <span>— presentación no disponible</span>
+                </div>
+                <span class="inv-footer-note">Clic en una presentación para agregar</span>
+              </div>
             </div>
           </div>
 
@@ -359,7 +394,7 @@
                     <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
                   </svg>
                 </span>
-                <h3>Carrito de venta</h3>
+                <h3>Carrito</h3>
                 <span id="pos-cart-count" class="badge badge-ok">0 uds</span>
               </div>
               <button class="btn btn-sm btn-outline" id="btn-clear-cart">Limpiar</button>
@@ -377,7 +412,7 @@
               </div>
 
               <div class="form-group">
-                <label for="pos-payment">Método de pago</label>
+                <label for="pos-payment">Pago</label>
                 <select id="pos-payment" class="input">
                   <option value="EFECTIVO">Efectivo</option>
                   <option value="TRANSFERENCIA">Transferencia</option>
@@ -389,36 +424,36 @@
             <div id="pos-cart-items" class="cart-list"></div>
 
             <div class="cart-summary">
-              <div class="summary-row"><span>Artículos</span><strong id="pos-items-summary">0 productos</strong></div>
+              <div class="summary-row"><span>Artículos</span><strong id="pos-items-summary">0</strong></div>
               <div class="summary-row"><span>Subtotal</span><strong id="pos-subtotal">$0</strong></div>
-              <div class="summary-row total"><span>Total a cobrar</span><strong id="pos-total">$0</strong></div>
-              <button id="btn-complete-sale" class="btn btn-primary btn-full pos-checkout-btn">Confirmar venta</button>
+              <div class="summary-row total"><span>Total</span><strong id="pos-total">$0</strong></div>
+              <button id="btn-complete-sale" class="btn btn-primary btn-full pos-checkout-btn">Confirmar</button>
               <button type="button" id="btn-open-return" class="btn btn-outline btn-full pos-return-btn">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
                 </svg>
-                <span>Devolución / Corregir venta</span>
+                <span>Devolución</span>
               </button>
             </div>
           </aside>
         </div>
 
         <button type="button" id="mobile-cart-bar" class="mobile-cart-bar hidden" onclick="scrollToCart()">
-          <span id="mobile-cart-bar-text">Ver carrito (0 uds)</span>
+          <span id="mobile-cart-bar-text">Carrito (0)</span>
           <strong id="mobile-cart-bar-total">$0</strong>
         </button>
 
-        <!-- Modal de Devolución / Corregir venta -->
+        <!-- Modal de Devolución -->
         <div id="return-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="return-modal-title">
           <div class="modal-card return-modal-card">
             <div class="return-modal-head">
               <div>
-                <h3 id="return-modal-title">Devolución / Corregir venta</h3>
-                <p class="muted">Revierte el stock en inventario y carga los productos al carrito para corregir una venta mal causada.</p>
+                <h3 id="return-modal-title">Devolución</h3>
+                <p class="muted">Restaura stock o corrige en carrito.</p>
               </div>
               <button type="button" id="btn-close-return" class="btn btn-sm btn-outline" aria-label="Cerrar">✕</button>
             </div>
-            <input type="text" id="return-search" class="input" placeholder="Buscar por recibo (ej. V-00011), cliente o producto..." />
+            <input type="text" id="return-search" class="input" placeholder="Buscar recibo o producto..." />
             <div id="return-sales-list" class="return-sales-list"></div>
           </div>
         </div>
@@ -426,54 +461,64 @@
 
       <!-- 2. VIEW: INVENTARIO -->
       <section id="view-inventory" class="view">
-        <div class="two-col-wide">
-          <div class="card card-elevated">
-            <div class="card-header">
-              <h3>Productos en inventario</h3>
-              <div class="inline-actions">
-                <input type="text" id="inv-search" class="input" placeholder="Buscar SKU o nombre..." />
-                <button class="btn btn-primary btn-sm" id="btn-toggle-new-product">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M5 12h14" /><path d="M12 5v14" />
-                  </svg>
-                  <span>Producto</span>
-                </button>
-              </div>
+        <div class="card card-elevated inv-catalog-card">
+          <div class="inv-catalog-head">
+            <div class="inv-title-group">
+              <h3>Catálogo</h3>
+              <span id="inv-summary-meta" class="inv-summary-meta">0 productos · 0 presentaciones</span>
             </div>
-
-            <form id="form-new-product" class="inline-form hidden">
-              <h4>Nuevo producto</h4>
-              <div class="form-grid-3">
-                <input class="input" name="sku" placeholder="SKU (ej. DET-005)" required />
-                <input class="input" name="name" placeholder="Nombre del producto" required />
-                <select class="input" name="category">
-                  <option value="Detergentes y Jabones">Detergentes y Jabones</option>
-                  <option value="Desinfectantes y Cloro">Desinfectantes y Cloro</option>
-                  <option value="Aromatizantes">Aromatizantes</option>
-                  <option value="Implementos de Aseo">Implementos de Aseo</option>
-                  <option value="Kits de Aseo">Kits de Aseo</option>
-                </select>
-                <input class="input" name="unit" placeholder="Unidad (Litro, Galón...)" value="Unidad" required />
-                <input class="input" name="cost_price" type="number" min="0" step="100" placeholder="Costo ($)" required />
-                <input class="input" name="sale_price" type="number" min="0" step="100" placeholder="Precio venta ($)" required />
-                <input class="input" name="stock" type="number" min="0" step="1" placeholder="Stock inicial" value="0" />
-                <input class="input" name="min_stock" type="number" min="0" step="1" placeholder="Stock mínimo" value="5" />
-                <button type="submit" class="btn btn-primary">Guardar producto</button>
+            <div class="inv-head-controls">
+              <div class="inv-search-wrap">
+                <svg class="inv-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                </svg>
+                <input type="text" id="inv-search" class="input inv-search-input" placeholder="Buscar producto o SKU..." autocomplete="off" />
+                <kbd class="inv-search-kbd" aria-hidden="true">/</kbd>
               </div>
-            </form>
-
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>SKU</th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Venta</th><th>Margen</th><th>Stock</th></tr>
-                </thead>
-                <tbody id="inventory-body"></tbody>
-              </table>
+              <button class="btn btn-primary btn-sm" id="btn-toggle-new-product">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" /><path d="M12 5v14" />
+                </svg>
+                <span>Nuevo</span>
+              </button>
             </div>
           </div>
 
-          <div class="card card-elevated">
-            <div class="card-header"><h3>Registrar movimiento (Kardex)</h3></div>
+          <form id="form-new-product" class="inline-form hidden">
+            <h4>Nuevo producto</h4>
+            <div class="form-grid-3">
+              <input class="input" name="sku" placeholder="SKU" required />
+              <input class="input" name="name" placeholder="Nombre" required />
+              <input class="input" name="category" list="inv-category-list" placeholder="Categoría (ej. Detergente)" required />
+              <datalist id="inv-category-list"></datalist>
+              <input class="input" name="unit" placeholder="Presentación (ej. 1 L)" value="Unidad" required />
+              <input class="input" name="cost_price" type="number" min="0" step="100" placeholder="Costo" required />
+              <input class="input" name="sale_price" type="number" min="0" step="100" placeholder="Venta" required />
+              <input class="input" name="stock" type="number" min="0" step="1" placeholder="Stock" value="0" />
+              <input class="input" name="min_stock" type="number" min="0" step="1" placeholder="Mínimo" value="20" />
+              <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+          </form>
+
+          <div id="inv-filter-bar" class="inv-filter-bar" role="group" aria-label="Filtrar inventario"></div>
+
+          <div class="inv-matrix-scroll">
+            <div id="inv-matrix" class="inv-matrix"></div>
+          </div>
+
+          <div class="inv-matrix-footer">
+            <div class="inv-legend">
+              <span><i class="inv-dot dot-low"></i>Bajo (&lt; 20 u)</span>
+              <span><i class="inv-dot dot-out"></i>Agotado</span>
+              <span>— presentación no disponible</span>
+            </div>
+            <span class="inv-footer-note">Cada categoría define sus propias columnas</span>
+          </div>
+        </div>
+
+        <div class="inv-secondary-grid mt-18">
+          <div class="card card-elevated" id="inv-movement-card">
+            <div class="card-header"><h3>Movimiento</h3></div>
             <form id="form-movement" class="stack-form">
               <div class="form-group">
                 <label for="mov-product">Producto</label>
@@ -483,9 +528,9 @@
                 <div class="form-group">
                   <label>Tipo</label>
                   <select class="input" name="movement_type">
-                    <option value="ENTRADA">ENTRADA (Compra / Reabastecimiento)</option>
-                    <option value="SALIDA">SALIDA (Consumo interno / Merma)</option>
-                    <option value="AJUSTE">AJUSTE (Conteo físico exacto)</option>
+                    <option value="ENTRADA">Entrada</option>
+                    <option value="SALIDA">Salida</option>
+                    <option value="AJUSTE">Ajuste</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -495,36 +540,36 @@
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label>Costo unitario (opcional)</label>
-                  <input class="input" name="unit_cost" type="number" min="0" step="100" placeholder="Usa costo actual" />
+                  <label>Costo unitario</label>
+                  <input class="input" name="unit_cost" type="number" min="0" step="100" placeholder="Opcional" />
                 </div>
                 <div class="form-group">
-                  <label>Referencia / Factura</label>
-                  <input class="input" name="reference" placeholder="Ej. FAC-045" />
+                  <label>Referencia</label>
+                  <input class="input" name="reference" placeholder="Opcional" />
                 </div>
               </div>
               <div class="form-group">
                 <label>Nota</label>
-                <input class="input" name="note" placeholder="Detalle del movimiento" />
+                <input class="input" name="note" placeholder="Opcional" />
               </div>
               <label class="checkbox-row">
                 <input type="checkbox" name="register_cash_expense" />
-                <span>Descontar el costo de la compra automáticamente de Caja (solo Entradas)</span>
+                <span>Descontar de caja (Entradas)</span>
               </label>
-              <button type="submit" class="btn btn-primary btn-full">Registrar movimiento</button>
+              <button type="submit" class="btn btn-primary btn-full">Guardar</button>
             </form>
           </div>
-        </div>
 
-        <div class="card mt-18">
-          <div class="card-header"><h3>Últimos movimientos de inventario (Kardex)</h3></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Anterior → Nuevo</th><th>Referencia</th><th>Nota</th></tr>
-              </thead>
-              <tbody id="kardex-body"></tbody>
-            </table>
+          <div class="card">
+            <div class="card-header"><h3>Historial</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cant.</th><th>Stock</th><th>Ref.</th><th>Nota</th></tr>
+                </thead>
+                <tbody id="kardex-body"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -534,49 +579,49 @@
         <div class="two-col-wide">
           <div class="card card-elevated">
             <div class="card-header">
-              <h3>Directorio de clientes</h3>
+              <h3>Clientes</h3>
               <div class="card-header-input">
-                <input type="text" id="customers-search" class="input" placeholder="Buscar cliente o NIT..." />
+                <input type="text" id="customers-search" class="input" placeholder="Buscar..." />
               </div>
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Nombre</th><th>Doc / NIT</th><th>Teléfono</th><th>Dirección</th><th>Notas</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Dirección</th><th>Notas</th></tr></thead>
                 <tbody id="customers-body"></tbody>
               </table>
             </div>
           </div>
 
           <div class="card card-elevated">
-            <div class="card-header"><h3>Nuevo cliente</h3></div>
+            <div class="card-header"><h3>Nuevo</h3></div>
             <form id="form-customer" class="stack-form">
               <div class="form-group">
-                <label>Nombre o empresa</label>
-                <input class="input" name="name" placeholder="Ej. Edificio Los Pinos PH" required />
+                <label>Nombre</label>
+                <input class="input" name="name" placeholder="Nombre o empresa" required />
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label>Cédula / NIT</label>
-                  <input class="input" name="document" placeholder="900123456-1" />
+                  <label>Documento</label>
+                  <input class="input" name="document" placeholder="Cédula / NIT" />
                 </div>
                 <div class="form-group">
                   <label>Teléfono</label>
-                  <input class="input" name="phone" placeholder="3001234567" />
+                  <input class="input" name="phone" placeholder="Teléfono" />
                 </div>
               </div>
               <div class="form-group">
                 <label>Dirección</label>
-                <input class="input" name="address" placeholder="Calle 45 # 12-30" />
+                <input class="input" name="address" placeholder="Dirección" />
               </div>
               <div class="form-group">
                 <label>Notas</label>
-                <input class="input" name="notes" placeholder="Frecuencia de compra, observaciones..." />
+                <input class="input" name="notes" placeholder="Opcional" />
               </div>
               <button type="submit" class="btn btn-primary btn-full">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14" /><path d="M12 5v14" />
                 </svg>
-                <span>Agregar cliente</span>
+                <span>Guardar</span>
               </button>
             </form>
           </div>
@@ -588,9 +633,9 @@
         <div class="two-col-wide">
           <div class="card card-elevated">
             <div class="card-header">
-              <h3>Directorio de proveedores</h3>
+              <h3>Proveedores</h3>
               <div class="card-header-input">
-                <input type="text" id="suppliers-search" class="input" placeholder="Buscar proveedor o contacto..." />
+                <input type="text" id="suppliers-search" class="input" placeholder="Buscar..." />
               </div>
             </div>
             <div class="table-wrap">
@@ -602,35 +647,35 @@
           </div>
 
           <div class="card card-elevated">
-            <div class="card-header"><h3>Nuevo proveedor</h3></div>
+            <div class="card-header"><h3>Nuevo</h3></div>
             <form id="form-supplier" class="stack-form">
               <div class="form-group">
-                <label>Nombre del proveedor</label>
-                <input class="input" name="name" placeholder="Ej. Químicos del Valle S.A.S." required />
+                <label>Nombre</label>
+                <input class="input" name="name" placeholder="Proveedor" required />
               </div>
               <div class="form-row">
                 <div class="form-group">
-                  <label>Persona de contacto</label>
-                  <input class="input" name="contact" placeholder="Ej. Carlos Mendoza" />
+                  <label>Contacto</label>
+                  <input class="input" name="contact" placeholder="Nombre" />
                 </div>
                 <div class="form-group">
                   <label>Teléfono</label>
-                  <input class="input" name="phone" placeholder="3104558899" />
+                  <input class="input" name="phone" placeholder="Teléfono" />
                 </div>
               </div>
               <div class="form-group">
-                <label>Correo electrónico</label>
-                <input class="input" name="email" type="email" placeholder="ventas@proveedor.co" />
+                <label>Correo</label>
+                <input class="input" name="email" type="email" placeholder="correo@ejemplo.com" />
               </div>
               <div class="form-group">
                 <label>Notas</label>
-                <input class="input" name="notes" placeholder="Días de entrega, condiciones de pago..." />
+                <input class="input" name="notes" placeholder="Opcional" />
               </div>
               <button type="submit" class="btn btn-primary btn-full">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14" /><path d="M12 5v14" />
                 </svg>
-                <span>Agregar proveedor</span>
+                <span>Guardar</span>
               </button>
             </form>
           </div>
@@ -655,7 +700,7 @@
               <strong class="kpi-value accent" id="pricing-avg-margin">0%</strong>
             </div>
             <span class="kpi-label">Margen promedio</span>
-            <span class="kpi-sub">Sobre precio de venta</span>
+            <span class="kpi-sub">Sobre venta</span>
           </div>
 
           <div class="kpi-card">
@@ -672,8 +717,8 @@
             <div class="kpi-value-row">
               <strong class="kpi-value" id="pricing-sale-value">$0</strong>
             </div>
-            <span class="kpi-label">Valor inventario (venta)</span>
-            <span class="kpi-sub">Potencial de ingresos</span>
+            <span class="kpi-label">Valor en venta</span>
+            <span class="kpi-sub">Stock actual</span>
           </div>
 
           <div class="kpi-card">
@@ -690,29 +735,29 @@
             <div class="kpi-value-row">
               <strong class="kpi-value positive" id="pricing-potential-profit">$0</strong>
             </div>
-            <span class="kpi-label">Utilidad potencial</span>
-            <span class="kpi-sub" id="pricing-low-margin-count">0 con margen bajo</span>
+            <span class="kpi-label">Utilidad</span>
+            <span class="kpi-sub" id="pricing-low-margin-count">0 margen bajo</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h3>Lista de costos, precios y márgenes</h3>
+            <h3>Precios y márgenes</h3>
             <div class="inline-actions">
               <select id="pricing-category" class="input pricing-filter-select">
-                <option value="">Todas las categorías</option>
+                <option value="">Todas</option>
               </select>
-              <input type="text" id="pricing-search" class="input" placeholder="Buscar producto o SKU..." />
+              <input type="text" id="pricing-search" class="input" placeholder="Buscar..." />
             </div>
           </div>
 
           <form id="form-bulk-price" class="bulk-bar">
-            <span class="muted">Ajuste masivo de precio de venta:</span>
+            <span class="muted">Ajuste masivo:</span>
             <select id="bulk-category" class="input bulk-select">
-              <option value="">Todos los productos</option>
+              <option value="">Todos</option>
             </select>
-            <input type="number" id="bulk-percent" class="input bulk-input" placeholder="% (ej. 10 o -5)" step="1" required />
-            <button type="submit" class="btn btn-outline btn-sm">Aplicar porcentaje</button>
+            <input type="number" id="bulk-percent" class="input bulk-input" placeholder="% (ej. 10)" step="1" required />
+            <button type="submit" class="btn btn-outline btn-sm">Aplicar</button>
           </form>
 
           <div class="table-wrap">
@@ -721,8 +766,8 @@
                 <tr>
                   <th>SKU</th>
                   <th>Producto</th>
-                  <th>Costo ($)</th>
-                  <th>Precio venta ($)</th>
+                  <th>Costo</th>
+                  <th>Venta</th>
                   <th>Ganancia</th>
                   <th>Margen</th>
                   <th>Acción</th>
@@ -755,7 +800,7 @@
               <span class="kpi-pill pill-emerald hidden" id="kpi-sales-pill"></span>
             </div>
             <span class="kpi-label">Ventas</span>
-            <span class="kpi-sub" id="kpi-sales-sub">0 ventas en el período</span>
+            <span class="kpi-sub" id="kpi-sales-sub">0 ventas</span>
           </div>
 
           <div class="kpi-card">
@@ -774,7 +819,7 @@
               <span class="kpi-pill pill-emerald hidden" id="kpi-income-pill"></span>
             </div>
             <span class="kpi-label">Ingresos</span>
-            <span class="kpi-sub" id="kpi-income-sub">Entradas registradas</span>
+            <span class="kpi-sub" id="kpi-income-sub">0 entradas</span>
           </div>
 
           <div class="kpi-card">
@@ -793,7 +838,7 @@
               <span class="kpi-pill pill-amber hidden" id="kpi-expense-pill"></span>
             </div>
             <span class="kpi-label">Gastos</span>
-            <span class="kpi-sub" id="kpi-expense-sub">Egresos registrados</span>
+            <span class="kpi-sub" id="kpi-expense-sub">0 salidas</span>
           </div>
 
           <div class="kpi-card">
@@ -812,29 +857,29 @@
               <strong class="kpi-value accent" id="kpi-net-balance">$0</strong>
               <span class="kpi-pill pill-emerald hidden" id="kpi-net-pill"></span>
             </div>
-            <span class="kpi-label">Balance neto</span>
-            <span class="kpi-sub" id="kpi-net-sub">Ingresos menos gastos</span>
+            <span class="kpi-label">Balance</span>
+            <span class="kpi-sub" id="kpi-net-sub">Ingresos - gastos</span>
           </div>
 
-          <!-- 5ta tarjeta de acción rápida estilo "Add new widget" -->
+          <!-- 5ta tarjeta de acción rápida -->
           <button type="button" class="kpi-card kpi-action-card" onclick="openQuickCashTab()">
             <span class="kpi-action-circle">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14" /><path d="M12 5v14" />
               </svg>
             </span>
-            <strong class="kpi-action-title">Registrar movimiento</strong>
-            <span class="kpi-sub">Ingreso o gasto rápido</span>
+            <strong class="kpi-action-title">Nuevo movimiento</strong>
+            <span class="kpi-sub">Ingreso o gasto</span>
           </button>
         </div>
 
-        <!-- Barra de filtros: Fechas, Años y Comparativo entre meses -->
+        <!-- Barra de filtros: Fechas, Años y Comparativo -->
         <div class="dash-toolbar">
           <div class="dash-toolbar-group">
             <label for="dash-mode">Vista</label>
             <select id="dash-mode" class="input dash-select">
-              <option value="period">Por fecha y año</option>
-              <option value="compare">Comparativo entre meses</option>
+              <option value="period">Período</option>
+              <option value="compare">Comparativo</option>
             </select>
           </div>
 
@@ -846,7 +891,7 @@
             <div class="dash-toolbar-group">
               <label for="dash-month">Mes</label>
               <select id="dash-month" class="input dash-select">
-                <option value="all">Todos los meses</option>
+                <option value="all">Todos</option>
                 <option value="01">Enero</option>
                 <option value="02">Febrero</option>
                 <option value="03">Marzo</option>
@@ -862,39 +907,39 @@
               </select>
             </div>
             <div class="dash-toolbar-group">
-              <label for="dash-range">Período rápido</label>
+              <label for="dash-range">Rango</label>
               <select id="dash-range" class="input dash-select">
-                <option value="all">Todo el año / mes</option>
-                <option value="6m">Últimos 6 meses</option>
-                <option value="3m">Últimos 3 meses</option>
-                <option value="30d">Últimos 30 días</option>
+                <option value="all">Todo</option>
+                <option value="6m">6 meses</option>
+                <option value="3m">3 meses</option>
+                <option value="30d">30 días</option>
               </select>
             </div>
           </div>
 
           <div id="dash-compare-controls" class="dash-toolbar-inline hidden">
             <div class="dash-toolbar-group">
-              <label for="dash-compare-a">Mes base</label>
+              <label for="dash-compare-a">Base</label>
               <select id="dash-compare-a" class="input dash-select"></select>
             </div>
             <span class="dash-vs">vs</span>
             <div class="dash-toolbar-group">
-              <label for="dash-compare-b">Mes a comparar</label>
+              <label for="dash-compare-b">Comparar</label>
               <select id="dash-compare-b" class="input dash-select"></select>
             </div>
           </div>
         </div>
 
-        <!-- Cuerpo dividido: Izquierda (Comportamiento + Filtros) / Derecha (Menú contextual) -->
+        <!-- Cuerpo dividido: Izquierda (Gráfica + Detalle) / Derecha (Menú contextual) -->
         <div class="dash-layout">
           <div class="dash-left">
             <div class="card">
               <div class="card-header dash-chart-header">
                 <div>
-                  <h3 id="dash-chart-title">Comportamiento financiero</h3>
-                  <p class="muted" id="dash-chart-subtitle">Evolución de ventas, ingresos y gastos</p>
+                  <h3 id="dash-chart-title">Flujo</h3>
+                  <p class="muted" id="dash-chart-subtitle"></p>
                 </div>
-                <div class="segmented" id="dash-series-filters" role="group" aria-label="Filtrar apartado">
+                <div class="segmented" id="dash-series-filters" role="group" aria-label="Filtrar">
                   <button type="button" class="seg-btn active" data-series="all">Todos</button>
                   <button type="button" class="seg-btn" data-series="ventas">Ventas</button>
                   <button type="button" class="seg-btn" data-series="ingresos">Ingresos</button>
@@ -909,7 +954,7 @@
                 <table>
                   <thead>
                     <tr>
-                      <th>Apartado</th>
+                      <th>Concepto</th>
                       <th id="cmp-col-a">Mes A</th>
                       <th id="cmp-col-b">Mes B</th>
                       <th>Diferencia</th>
@@ -923,16 +968,16 @@
 
             <div class="card mt-18">
               <div class="card-header">
-                <h3 id="dash-detail-title">Detalle de movimientos del período</h3>
-                <span class="muted" id="dash-detail-count">0 registros</span>
+                <h3 id="dash-detail-title">Movimientos</h3>
+                <span class="muted" id="dash-detail-count">0</span>
               </div>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>Fecha</th>
-                      <th>Apartado</th>
-                      <th>Categoría / Método</th>
+                      <th>Tipo</th>
+                      <th>Categoría</th>
                       <th>Detalle</th>
                       <th>Monto</th>
                     </tr>
@@ -952,19 +997,19 @@
                 <button type="button" class="right-menu-btn" data-rtab="new-cash" role="tab">Registrar</button>
               </div>
 
-              <!-- Subpanel 1: Resumen operativo -->
+              <!-- Subpanel 1: Resumen -->
               <div id="rtab-summary" class="rtab-pane active">
                 <div class="right-section">
                   <div class="right-section-head">
-                    <h4>Métodos de pago</h4>
-                    <span class="muted" id="dash-pay-total-label">Ventas del período</span>
+                    <h4>Pagos</h4>
+                    <span class="muted" id="dash-pay-total-label">$0</span>
                   </div>
                   <div id="dash-payment-breakdown" class="segmented-breakdown"></div>
                 </div>
 
                 <div class="right-section">
                   <div class="right-section-head">
-                    <h4>Productos más vendidos</h4>
+                    <h4>Más vendidos</h4>
                     <span class="muted">Top 5</span>
                   </div>
                   <div id="dash-top-products" class="compact-list"></div>
@@ -972,18 +1017,18 @@
 
                 <div class="right-section">
                   <div class="right-section-head">
-                    <h4>Alertas de stock bajo</h4>
-                    <button class="btn btn-sm btn-outline" onclick="switchView('inventory')">Ver todo</button>
+                    <h4>Stock bajo</h4>
+                    <button class="btn btn-sm btn-outline" onclick="switchView('inventory')">Ver</button>
                   </div>
                   <div id="dash-low-stock" class="compact-list"></div>
                 </div>
               </div>
 
-              <!-- Subpanel 2: Movimientos de caja -->
+              <!-- Subpanel 2: Caja -->
               <div id="rtab-cash" class="rtab-pane">
                 <div class="right-section">
                   <div class="right-section-head">
-                    <h4>Saldo acumulado en caja</h4>
+                    <h4>Saldo en caja</h4>
                     <strong class="cash-total-inline" id="dash-cash-total">$0</strong>
                   </div>
                   <p class="muted" id="cash-summary-inline">Ingresos $0 · Egresos $0</p>
@@ -991,27 +1036,27 @@
                 <div id="cash-body" class="compact-list"></div>
               </div>
 
-              <!-- Subpanel 3: Registrar ingreso o gasto -->
+              <!-- Subpanel 3: Registrar -->
               <div id="rtab-new-cash" class="rtab-pane">
                 <div class="right-section-head mb-12">
-                  <h4>Registrar ingreso o gasto</h4>
+                  <h4>Nuevo movimiento</h4>
                 </div>
                 <form id="form-cash" class="stack-form">
                   <div class="form-row">
                     <div class="form-group">
                       <label>Tipo</label>
                       <select class="input" name="movement_type">
-                        <option value="EGRESO">EGRESO (Gasto)</option>
-                        <option value="INGRESO">INGRESO</option>
+                        <option value="EGRESO">Gasto</option>
+                        <option value="INGRESO">Ingreso</option>
                       </select>
                     </div>
                     <div class="form-group">
                       <label>Categoría</label>
                       <select class="input" name="category">
                         <option value="ARRIENDO">Arriendo</option>
-                        <option value="SERVICIOS">Servicios Públicos</option>
-                        <option value="COMPRA_INVENTARIO">Compra Inventario</option>
-                        <option value="TRANSPORTE">Transporte / Domicilios</option>
+                        <option value="SERVICIOS">Servicios</option>
+                        <option value="COMPRA_INVENTARIO">Inventario</option>
+                        <option value="TRANSPORTE">Transporte</option>
                         <option value="NOMINA">Nómina</option>
                         <option value="OTRO">Otro</option>
                       </select>
@@ -1019,7 +1064,7 @@
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label>Monto ($)</label>
+                      <label>Monto</label>
                       <input class="input" name="amount" type="number" min="100" step="100" required />
                     </div>
                     <div class="form-group">
@@ -1033,9 +1078,9 @@
                   </div>
                   <div class="form-group">
                     <label>Descripción</label>
-                    <input class="input" name="description" placeholder="Ej. Pago recibo de agua" required />
+                    <input class="input" name="description" placeholder="Concepto" required />
                   </div>
-                  <button type="submit" class="btn btn-primary btn-full">Guardar movimiento</button>
+                  <button type="submit" class="btn btn-primary btn-full">Guardar</button>
                 </form>
               </div>
             </div>
@@ -1045,6 +1090,6 @@
     </main>
   </div>
 
-  <script src="./app.js?v=22"></script>
+  <script src="./app.js?v=29"></script>
 </body>
 </html>
