@@ -179,10 +179,10 @@ let heroMascotTimer = null;
 function triggerHeroMascotCelebrate() {
   const img = document.getElementById("hero-mascot-img");
   if (!img) return;
-  img.src = "./assets/hc-celebrate.gif";
+  img.src = "./assets/hc-celebrate.webp?v=2";
   clearTimeout(heroMascotTimer);
   heroMascotTimer = setTimeout(() => {
-    img.src = "./assets/hc-wave.gif";
+    img.src = "./assets/hc-wave.webp?v=2";
   }, 2400);
 }
 
@@ -1161,7 +1161,7 @@ function renderRightPanel() {
         </div>
         <span class="badge badge-low">${p.stock} ${p.unit}</span>
       </div>`).join("")
-    : `<div class="stock-ok-mascot"><img src="./assets/hc-celebrate.gif" alt="Stock al día" /><span class="muted">Stock al día.</span></div>`;
+    : `<div class="stock-ok-mascot"><img src="./assets/hc-celebrate.webp?v=2" alt="Stock al día" /><span class="muted">Stock al día.</span></div>`;
 
   // Subpanel Caja
   const c = dashState.cash;
@@ -1937,7 +1937,7 @@ function renderCart() {
         )
         .join("")
     : `<div class="cart-empty">
-        <img src="./assets/hc-cart.gif" alt="House Clean" class="cart-empty-mascot" draggable="false" />
+        <img src="./assets/hc-cart.webp?v=2" alt="House Clean" class="cart-empty-mascot" draggable="false" />
         <span>Agrega productos</span>
       </div>`;
 

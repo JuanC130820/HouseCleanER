@@ -4201,3 +4201,54 @@ html[data-theme="dark"] .pos-cell-qty {
     width: 100%;
   }
 }
+
+
+/* ============================================================================
+   EMBLEMA DE MARCA HC & MASCOTAS ARTICULADAS RGBA WEBP
+   ============================================================================ */
+.brand-mark.brand-mark-emblem {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  overflow: visible;
+}
+
+.brand-emblem-img {
+  width: 36px;
+  height: 36px;
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(4, 24, 19, 0.28));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+}
+
+.brand-lockup:hover .brand-emblem-img {
+  transform: translateY(-1px) scale(1.06);
+  filter: drop-shadow(0 5px 14px rgba(16, 185, 129, 0.38));
+}
+
+.login-perched-gif {
+  width: 214px;
+  height: auto;
+  margin: 0 auto -22px;
+}
+
+.hero-mascot-btn {
+  width: 84px;
+  height: 84px;
+  padding: 3px;
+}
+
+.hero-mascot-gif {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.cart-empty-mascot {
+  width: 156px;
+  height: auto;
+  max-height: 124px;
+}

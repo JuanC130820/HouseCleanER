@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="hcBg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#134e3f" />
+      <stop offset="55%" stop-color="#0a2e25" />
+      <stop offset="100%" stop-color="#071a15" />
+    </linearGradient>
+    <radialGradient id="hcGlow" cx="50%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="hcRed" x1="16" y1="14" x2="46" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff5247" />
+      <stop offset="48%" stop-color="#e1251b" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+    <linearGradient id="hcRim" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.55" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.3" />
+    </linearGradient>
+    <filter id="hcShadow" x="-15%" y="-15%" width="135%" height="140%">
+      <feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="#030d0a" flood-opacity="0.65" />
+    </filter>
+  </defs>
+
+  <!-- Emblem squircle base -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#hcBg)" />
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#hcGlow)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#hcRim)" stroke-width="1.5" />
+
+  <!-- 3D Extruded Crimson-Red Serif "HC" Ligature -->
+  <g filter="url(#hcShadow)">
+    <!-- 3D dark maroon depth extrusion -->
+    <g transform="translate(1.2, 2.1)" fill="#7f1313">
+      <!-- H with classic serifs -->
+      <path d="M9.5 19.5h10.2v2.4h-2.1v8.7h7.8v-8.7h-2v-2.4h10.2v2.4h-2.1v21.2h2.1v2.4H23.4v-2.4h2v-9.6h-7.8v9.6h2.1v2.4H9.5v-2.4h2.1V21.9H9.5v-2.4Z" />
+      <!-- Overlapping bold serif C -->
+      <path d="M44.2 17.8c3.6 0 6.7 1.1 9.1 2.9l1.2-2.1h2.2v9.4h-2.4c-1.4-4.2-4.6-6.9-8.8-6.9-5.8 0-9.6 4.7-9.6 11.6 0 6.9 3.9 11.5 9.8 11.5 4.2 0 7.3-2.3 9.1-6.2l2.3 1c-2.2 5.5-6.6 8.7-12.5 8.7-9.1 0-15.4-6-15.4-14.9 0-9 6.5-15 15-15Z" />
+    </g>
+
+    <!-- Front crisp 3D beveled red face -->
+    <g fill="url(#hcRed)" stroke="#fca5a5" stroke-opacity="0.32" stroke-width="0.55">
+      <path d="M9.5 19.5h10.2v2.4h-2.1v8.7h7.8v-8.7h-2v-2.4h10.2v2.4h-2.1v21.2h2.1v2.4H23.4v-2.4h2v-9.6h-7.8v9.6h2.1v2.4H9.5v-2.4h2.1V21.9H9.5v-2.4Z" />
+      <path d="M44.2 17.8c3.6 0 6.7 1.1 9.1 2.9l1.2-2.1h2.2v9.4h-2.4c-1.4-4.2-4.6-6.9-8.8-6.9-5.8 0-9.6 4.7-9.6 11.6 0 6.9 3.9 11.5 9.8 11.5 4.2 0 7.3-2.3 9.1-6.2l2.3 1c-2.2 5.5-6.6 8.7-12.5 8.7-9.1 0-15.4-6-15.4-14.9 0-9 6.5-15 15-15Z" />
+    </g>
+  </g>
+
+  <!-- Cleanliness emerald-mint 4-point sparkle accent -->
+  <path d="M51.5 8.2c.4 2.8 1.4 3.8 4.3 4.3-2.9.4-3.9 1.4-4.3 4.3-.4-2.9-1.4-3.9-4.3-4.3 2.9-.5 3.9-1.5 4.3-4.3Z" fill="#6ee7b7" />
+  <circle cx="51.5" cy="12.5" r="1.1" fill="#ffffff" />
+</svg>
